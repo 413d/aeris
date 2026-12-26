@@ -15,6 +15,12 @@ body {
   min-height: 100svh;
 }
 
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
 .muted {
   color: var(--muted);
 }
@@ -26,6 +32,18 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.retry-btn {
+  background: var(--pill);
+  color: inherit;
+  border: none;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 17px;
+  cursor: pointer;
+  margin-top: 16px;
 }
 
 .screen {

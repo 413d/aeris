@@ -133,25 +133,12 @@ function retry() {
   font-size: 17px;
   width: 100%;
   box-sizing: border-box;
-  font-family: inherit;
 }
 .city-input:focus {
   outline: none;
 }
 .message {
   font-size: 17px;
-}
-.retry-btn {
-  background: var(--pill);
-  color: inherit;
-  border: none;
-  border-radius: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  font-size: 17px;
-  cursor: pointer;
-  margin-top: 16px;
-  font-family: inherit;
 }
 .results-list {
   list-style: none;
@@ -172,6 +159,5 @@ function retry() {
   width: 100%;
   text-align: left;
   cursor: pointer;
-  font-family: inherit;
 }
 </style>

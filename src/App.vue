@@ -255,17 +255,6 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-.retry-btn {
-  background: var(--pill);
-  color: inherit;
-  border: none;
-  border-radius: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  font-size: 17px;
-  cursor: pointer;
-  margin-top: 16px;
-}
 .footer {
   margin-top: 48px;
 }
