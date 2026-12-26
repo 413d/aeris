@@ -27,3 +27,9 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px;
+}

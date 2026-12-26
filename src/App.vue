@@ -1,3 +1,244 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { loadCity, saveCity } from './weather/storage'
+import type { City } from './weather/types'
+import { fetchForecast } from './weather/api'
+import { buildTodayView, type TodayView } from './weather/today'
+import { skyLabel } from './weather/codes'
+import WeatherIcon from './components/WeatherIcon.vue'
+
+const city = ref<City | null>(null)
+const view = ref<TodayView | null>(null)
+const status = ref<"loading" | "error" | "ready" | "idle">("idle")
+const searchOpen = ref(false)
+
+async function load() {
+  if (!city.value) return
+  status.value = "loading"
+  view.value = null
+  try {
+    const forecast = await fetchForecast(city.value)
+    view.value = buildTodayView(forecast, Date.now())
+    status.value = "ready"
+  } catch (e) {
+    status.value = "error"
+  }
+}
+
+function onCityChosen(newCity: City) {
+  saveCity(newCity)
+  city.value = newCity
+  searchOpen.value = false
+  load()
+}
+
+defineExpose({ onCityChosen })
+
+onMounted(() => {
+  const loaded = loadCity()
+  if (loaded) {
+    city.value = loaded
+    load()
+  } else {
+    searchOpen.value = true
+  }
+})
+</script>
+
 <template>
-  <main class="screen"><p class="muted">aeris</p></main>
+  <main class="screen">
+    <header class="header" v-if="city">
+      <button class="city-pill" @click="searchOpen = true">{{ city.name }}</button>
+    </header>
+
+    <div v-if="!city || searchOpen">
+      <!-- Slot for CitySearch (Task 9) -->
+    </div>
+    
+    <template v-if="city && !searchOpen">
+      <template v-if="status === 'loading' && !view">
+        <p class="muted">Загружаю…</p>
+      </template>
+
+      <template v-else-if="status === 'error'">
+        <p class="muted">Не удалось загрузить погоду.</p>
+        <button class="retry-btn" @click="load">Повторить</button>
+      </template>
+
+      <template v-else-if="status === 'ready' && view">
+        <div class="main-block">
+          <p class="muted">Погода сегодня:</p>
+          <h1 v-if="view.verdict" class="verdict">
+            <template v-if="view.verdict.kind === 'same'">
+              ПРИМЕРНО КАК ВЧЕРА.
+            </template>
+            <template v-else>
+              НА {{ view.verdict.degrees }}° {{ view.verdict.kind === 'warmer' ? 'ТЕПЛЕЕ,' : 'ХОЛОДНЕЕ,' }}<br>чем вчера.
+            </template>
+          </h1>
+          <p class="muted conditions">{{ view.conditions }}</p>
+        </div>
+
+        <table class="parts-table" v-if="view.parts.length > 0">
+          <tbody>
+            <tr v-for="part in view.parts" :key="part.name">
+              <td class="part-name">{{ part.name }}</td>
+              <td class="part-temp">{{ part.temp ?? '—' }}</td>
+              <td class="part-icon">
+                <WeatherIcon :kind="part.kind" />
+                <span class="sr-only">{{ skyLabel(part.kind) }}</span>
+              </td>
+              <td class="part-delta">
+                <template v-if="part.delta">
+                  <span aria-hidden="true">{{ part.delta.text }}</span>
+                  <span class="sr-only">{{ part.delta.aria }}</span>
+                </template>
+                <template v-else>
+                  —
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ul class="hours-list" v-if="view.hours.length > 0">
+          <li v-for="hour in view.hours" :key="hour.time" class="hour-row" :aria-current="hour.current ? 'true' : undefined">
+            <span class="hour-prefix" aria-hidden="true">{{ hour.current ? '>' : '' }}</span>
+            <span class="hour-time">{{ hour.time }}</span>
+            <WeatherIcon :kind="hour.kind" />
+            <span class="hour-temp">{{ hour.temp ?? '—' }}</span>
+            <span class="hour-label">{{ hour.label }}</span>
+            <span class="hour-precip" v-if="hour.precipitation">{{ hour.precipitation }}</span>
+          </li>
+        </ul>
+
+        <ul class="week-list" v-if="view.week.length > 0">
+          <li v-for="day in view.week" :key="day.dateLabel" class="day-row">
+            <span class="day-date">{{ day.dateLabel }}</span>
+            <span class="day-range">{{ day.range ?? '—' }}</span>
+            <span class="day-icon">
+              <WeatherIcon :kind="day.kind" />
+              <span class="sr-only">{{ skyLabel(day.kind) }}</span>
+            </span>
+            <span class="day-precip" v-if="day.precipitation">{{ day.precipitation }}</span>
+          </li>
+        </ul>
+
+        <footer class="footer">
+          <a href="https://open-meteo.com/" class="muted text-small">Данные: Open-Meteo</a>
+        </footer>
+      </template>
+    </template>
+  </main>
 </template>
+
+<style scoped>
+.header {
+  margin-bottom: 48px;
+}
+.city-pill {
+  background: var(--pill);
+  color: inherit;
+  border: none;
+  border-radius: 22px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 17px;
+  cursor: pointer;
+}
+.main-block {
+  margin-bottom: 48px;
+  min-height: 30vh;
+}
+.verdict {
+  font-size: 40px;
+  text-transform: uppercase;
+  font-weight: 500;
+  line-height: 1.1;
+  margin: 16px 0;
+}
+.conditions {
+  font-size: 17px;
+}
+.parts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 17px;
+  margin-bottom: 48px;
+}
+.parts-table td {
+  padding: 8px 16px 8px 0;
+  vertical-align: middle;
+}
+.parts-table td:last-child {
+  padding-right: 0;
+}
+.part-name {
+  width: 25%;
+}
+.part-temp {
+  width: 20%;
+}
+.part-icon {
+  width: 20%;
+}
+.part-delta {
+  width: 35%;
+}
+
+.hours-list, .week-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 48px 0;
+  font-size: 17px;
+}
+.hour-row, .day-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+  gap: 16px;
+}
+.hour-prefix {
+  width: 16px;
+  flex-shrink: 0;
+  text-align: center;
+}
+.hour-time, .day-date {
+  width: 50px;
+  flex-shrink: 0;
+}
+.hour-temp, .day-range {
+  width: 60px;
+  flex-shrink: 0;
+}
+.hour-label {
+  flex-grow: 1;
+}
+.day-icon {
+  flex-grow: 1;
+  display: flex;
+}
+.hour-precip, .day-precip {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.retry-btn {
+  background: var(--pill);
+  color: inherit;
+  border: none;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 17px;
+  cursor: pointer;
+  margin-top: 16px;
+}
+.footer {
+  margin-top: 48px;
+}
+.text-small {
+  font-size: 13px;
+  text-decoration: none;
+}
+</style>
