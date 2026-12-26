@@ -25,7 +25,11 @@ export function loadCity(storage: Storage = localStorage): City | null {
 }
 
 export function saveCity(city: City, storage: Storage = localStorage): void {
-  storage.setItem(CITY_KEY, JSON.stringify(city))
+  try {
+    storage.setItem(CITY_KEY, JSON.stringify(city))
+  } catch {
+    /* вывод в консоль не нужен */
+  }
 }
 
 export function cityLabel(city: City): string {

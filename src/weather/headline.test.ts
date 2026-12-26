@@ -10,6 +10,7 @@ test("вывод дня: порог по округлённой разнице",
   assert.deepEqual(dayVerdict(10, 8.6), { kind: "same", degrees: 0 })
   assert.deepEqual(dayVerdict(3.4, 1.9), { kind: "warmer", degrees: 2 })
   assert.deepEqual(dayVerdict(5, 8), { kind: "colder", degrees: 3 })
+  assert.deepEqual(dayVerdict(8.5, 10), { kind: "colder", degrees: 2 })
 })
 
 test("вывода нет, если не хватает данных", () => {

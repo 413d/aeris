@@ -30,17 +30,25 @@ function onClickOutside(e: MouseEvent) {
   emit('close')
 }
 
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    emit('close')
+  }
+}
+
 onMounted(() => {
   if (props.autofocus) {
     inputRef.value?.focus()
   }
   document.addEventListener('click', onClickOutside)
+  document.addEventListener('keydown', onKeydown)
 })
 
 onUnmounted(() => {
   clearTimeout(timeout)
   controller?.abort()
   document.removeEventListener('click', onClickOutside)
+  document.removeEventListener('keydown', onKeydown)
 })
 
 function onInput() {
@@ -61,6 +69,7 @@ function onInput() {
 }
 
 async function performSearch(text: string) {
+  clearTimeout(timeout)
   controller?.abort()
   controller = new AbortController()
   state.value = 'loading'
@@ -69,19 +78,14 @@ async function performSearch(text: string) {
     const list = await searchCities(text, controller.signal)
     results.value = list
     state.value = list.length > 0 ? 'results' : 'empty'
-  } catch (err: any) {
-    if (err.name !== 'AbortError') {
-      state.value = 'error'
-    }
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') return
+    state.value = 'error'
   }
 }
 
 function retry() {
   performSearch(query.value.trim())
-}
-
-function onEscape() {
-  emit('close')
 }
 </script>
 
@@ -94,7 +98,6 @@ function onEscape() {
         ref="inputRef"
         v-model="query"
         @input="onInput"
-        @keydown.esc="onEscape"
         type="text"
         placeholder="Например, Санкт-Петербург"
         class="city-input"

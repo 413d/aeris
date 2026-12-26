@@ -19,6 +19,7 @@ test("разница: порог по округлённому значению"
   assert.deepEqual(formatDelta(-1.4).kind, "same")
   assert.deepEqual(formatDelta(1.6), { kind: "warmer", degrees: 2, text: "2° ↑", aria: "на 2° теплее, чем вчера" })
   assert.deepEqual(formatDelta(-2.4), { kind: "colder", degrees: 2, text: "2° ↓", aria: "на 2° холоднее, чем вчера" })
+  assert.deepEqual(formatDelta(-1.5), { kind: "colder", degrees: 2, text: "2° ↓", aria: "на 2° холоднее, чем вчера" })
 })
 
 test("вероятность осадков показывается от 20%", () => {

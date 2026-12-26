@@ -56,3 +56,9 @@ defineProps<{
   kind: SkyKind
 }>()
 </script>
+
+<style scoped>
+.weather-icon {
+  flex-shrink: 0;
+}
+</style>

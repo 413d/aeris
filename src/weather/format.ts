@@ -9,7 +9,7 @@ const DAYS = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"]
 const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
 
 export function round(n: number): number {
-  const r = Math.round(n)
+  const r = Math.sign(n) * Math.round(Math.abs(n))
   return r === 0 ? 0 : r
 }
 

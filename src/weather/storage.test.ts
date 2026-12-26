@@ -17,6 +17,16 @@ test("город сохраняется и читается", () => {
   assert.deepEqual(loadCity(storage), spb)
 })
 
+test("ошибка сохранения не выбрасывает исключение", () => {
+  const throwingStorage = {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error("QuotaExceededError")
+    },
+  } as unknown as Storage
+  assert.doesNotThrow(() => saveCity(spb, throwingStorage))
+})
+
 test("повреждённая запись — это первый запуск", () => {
   const { storage, map } = memoryStorage()
   assert.equal(loadCity(storage), null)

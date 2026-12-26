@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { loadCity, saveCity } from './weather/storage'
 import type { City } from './weather/types'
 import { fetchForecast } from './weather/api'
@@ -13,15 +13,23 @@ const view = ref<TodayView | null>(null)
 const status = ref<"loading" | "error" | "ready" | "idle">("idle")
 const searchOpen = ref(false)
 
+let controller: AbortController | null = null
+
 async function load() {
   if (!city.value) return
+  controller?.abort()
+  const ac = new AbortController()
+  controller = ac
+
   status.value = "loading"
   view.value = null
   try {
-    const forecast = await fetchForecast(city.value)
+    const forecast = await fetchForecast(city.value, ac.signal)
+    if (ac.signal.aborted) return
     view.value = buildTodayView(forecast, Date.now())
     status.value = "ready"
   } catch (e) {
+    if (ac.signal.aborted) return
     status.value = "error"
   }
 }
@@ -49,6 +57,9 @@ onMounted(() => {
   } else {
     searchOpen.value = true
   }
+})
+onUnmounted(() => {
+  controller?.abort()
 })
 </script>
 
@@ -220,13 +231,17 @@ onMounted(() => {
   flex-shrink: 0;
   text-align: center;
 }
-.hour-time, .day-date {
+.hour-time {
   width: 50px;
   flex-shrink: 0;
 }
-.hour-temp, .day-range {
+.hour-temp {
   width: 60px;
   flex-shrink: 0;
+}
+.day-date, .day-range {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .hour-label {
   flex-grow: 1;
