@@ -20,16 +20,27 @@ const results = ref<City[]>([])
 let timeout: ReturnType<typeof setTimeout>
 let controller: AbortController | null = null
 const inputRef = ref<HTMLInputElement | null>(null)
+const rootRef = ref<HTMLElement | null>(null)
+
+function onClickOutside(e: MouseEvent) {
+  if (!rootRef.value) return
+  const target = e.target as HTMLElement
+  if (rootRef.value.contains(target)) return
+  if (target.closest('.city-pill')) return
+  emit('close')
+}
 
 onMounted(() => {
   if (props.autofocus) {
     inputRef.value?.focus()
   }
+  document.addEventListener('click', onClickOutside)
 })
 
 onUnmounted(() => {
   clearTimeout(timeout)
   controller?.abort()
+  document.removeEventListener('click', onClickOutside)
 })
 
 function onInput() {
@@ -75,7 +86,7 @@ function onEscape() {
 </script>
 
 <template>
-  <div class="city-search">
+  <div class="city-search" ref="rootRef">
     <div class="input-wrap">
       <label for="city-input" class="sr-only">Ваш город</label>
       <input
