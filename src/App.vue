@@ -6,6 +6,7 @@ import { fetchForecast } from './weather/api'
 import { buildTodayView, type TodayView } from './weather/today'
 import { skyLabel } from './weather/codes'
 import WeatherIcon from './components/WeatherIcon.vue'
+import CitySearch from './components/CitySearch.vue'
 
 const city = ref<City | null>(null)
 const view = ref<TodayView | null>(null)
@@ -32,6 +33,12 @@ function onCityChosen(newCity: City) {
   load()
 }
 
+function onSearchClose() {
+  if (city.value !== null) {
+    searchOpen.value = false
+  }
+}
+
 defineExpose({ onCityChosen })
 
 onMounted(() => {
@@ -52,10 +59,14 @@ onMounted(() => {
     </header>
 
     <div v-if="!city || searchOpen">
-      <!-- Slot for CitySearch (Task 9) -->
+      <CitySearch
+        :autofocus="!city"
+        @select="onCityChosen"
+        @close="onSearchClose"
+      />
     </div>
     
-    <template v-if="city && !searchOpen">
+    <template v-if="city">
       <template v-if="status === 'loading' && !view">
         <p class="muted">Загружаю…</p>
       </template>
