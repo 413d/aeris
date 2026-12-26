@@ -34,5 +34,6 @@ test("главный вид: сильнейшее явление, иначе с�
   assert.equal(dominantKind(["cloudy", "rain", "cloudy"]), "rain")
   assert.equal(dominantKind(["clear", "cloudy", "clear"]), "clear")
   assert.equal(dominantKind(["partly", "cloudy"]), "partly")
+  assert.equal(dominantKind(["cloudy", "clear", "clear", "cloudy"]), "cloudy")
   assert.equal(dominantKind([]), "overcast")
 })

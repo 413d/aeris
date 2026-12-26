@@ -85,15 +85,20 @@ export function dominantKind(kinds: SkyKind[]): SkyKind {
   if (strongest !== null) return strongest
 
   const counts = new Map<SkyKind, number>()
-  let mostFrequent: SkyKind = kinds[0]!
   let maxCount = 0
   for (const kind of kinds) {
     const count = (counts.get(kind) ?? 0) + 1
     counts.set(kind, count)
     if (count > maxCount) {
       maxCount = count
-      mostFrequent = kind
     }
   }
-  return mostFrequent
+
+  for (const kind of kinds) {
+    if (counts.get(kind) === maxCount) {
+      return kind
+    }
+  }
+
+  return kinds[0]!
 }
