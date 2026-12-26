@@ -73,7 +73,8 @@ onMounted(() => {
               ПРИМЕРНО КАК ВЧЕРА.
             </template>
             <template v-else>
-              НА {{ view.verdict.degrees }}° {{ view.verdict.kind === 'warmer' ? 'ТЕПЛЕЕ,' : 'ХОЛОДНЕЕ,' }}<br>чем вчера.
+              НА {{ view.verdict.degrees }}° {{ view.verdict.kind === 'warmer' ? 'ТЕПЛЕЕ,' : 'ХОЛОДНЕЕ,' }}<br>
+              <span class="verdict-sub">чем вчера.</span>
             </template>
           </h1>
           <p class="muted conditions">{{ view.conditions }}</p>
@@ -156,6 +157,11 @@ onMounted(() => {
   font-weight: 500;
   line-height: 1.1;
   margin: 16px 0;
+}
+.verdict-sub {
+  font-size: 17px;
+  text-transform: none;
+  font-weight: 400;
 }
 .conditions {
   font-size: 17px;
