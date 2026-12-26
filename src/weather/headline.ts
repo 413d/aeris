@@ -1,4 +1,4 @@
-import { precipitationSeverity, skyKind, type SkyKind } from "./codes.ts"
+import { dominantKind, precipitationSeverity, skyKind, type SkyKind } from "./codes.ts"
 import { formatDelta, round } from "./format.ts"
 import type { HourPoint } from "./types.ts"
 
@@ -7,7 +7,7 @@ export interface DayVerdict {
   degrees: number
 }
 
-const PHENOMENA: Record<string, { will: string; maybe: string }> = {
+const PHENOMENA: Partial<Record<SkyKind, { will: string; maybe: string }>> = {
   thunder: { will: "Будет гроза", maybe: "Возможна гроза" },
   snow: { will: "Будет снег", maybe: "Возможен снег" },
   rain: { will: "Будет дождь", maybe: "Возможен дождь" },
@@ -21,30 +21,21 @@ export function dayVerdict(todayMax: number | null, yesterdayMax: number | null)
 }
 
 export function conditionsSentence(hours: HourPoint[]): string {
-  let maxSeverity = 0
-  let strongestKind: SkyKind | null = null
-
-  for (const h of hours) {
-    const kind = skyKind(h.weatherCode)
-    const sev = precipitationSeverity(kind)
-    if (sev > maxSeverity) {
-      maxSeverity = sev
-      strongestKind = kind
-    }
-  }
-
+  const strongest = dominantKind(hours.map((h) => skyKind(h.weatherCode)))
   let precipText = "Без осадков"
-  if (strongestKind && maxSeverity > 0) {
+  if (precipitationSeverity(strongest) > 0) {
     let maxProb = 0
     for (const h of hours) {
-      if (skyKind(h.weatherCode) === strongestKind && h.precipitationProbability !== null) {
+      if (skyKind(h.weatherCode) === strongest && h.precipitationProbability !== null) {
         if (h.precipitationProbability > maxProb) {
           maxProb = h.precipitationProbability
         }
       }
     }
-    const phrasing = PHENOMENA[strongestKind]
-    precipText = maxProb >= 60 ? phrasing.will : phrasing.maybe
+    const phrasing = PHENOMENA[strongest]
+    if (phrasing) {
+      precipText = maxProb >= 60 ? phrasing.will : phrasing.maybe
+    }
   }
 
   let maxWind: number | null = null

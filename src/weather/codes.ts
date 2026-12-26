@@ -60,10 +60,8 @@ export function skyKind(code: number | null): SkyKind {
   return CODE_TO_SKY[code] ?? "overcast"
 }
 
-export function skyLabel(kind: SkyKind): string
-export function skyLabel(kind: string): string
-export function skyLabel(kind: string): string {
-  return SKY_LABELS[kind as SkyKind]
+export function skyLabel(kind: SkyKind): string {
+  return SKY_LABELS[kind]
 }
 
 export function precipitationSeverity(kind: SkyKind): number {

@@ -56,6 +56,13 @@ test("поиск города: адрес, разбор, пропуск непо
   assert.equal(cities[0].country, "Россия")
 })
 
+test("поиск города: результат без названия пропускается", async () => {
+  const body = { results: [{ name: "", latitude: 59.9, longitude: 30.3 }, { latitude: 52.5, longitude: 13.4 }] }
+  const { fetch } = fakeFetch(200, body)
+  const cities = await searchCities("Берлин", undefined, fetch)
+  assert.equal(cities.length, 0)
+})
+
 test("поиск города: короче двух символов — без запроса", async () => {
   const { fetch, urls } = fakeFetch(200, { results: [] })
   assert.deepEqual(await searchCities("А", undefined, fetch), [])

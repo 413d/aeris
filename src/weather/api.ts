@@ -1,4 +1,4 @@
-import type { City, DayPoint, Forecast, HourPoint } from "./types.ts"
+import { parseCity, type City, type DayPoint, type Forecast, type HourPoint } from "./types.ts"
 
 export async function fetchForecast(
   city: City,
@@ -70,20 +70,10 @@ export async function searchCities(
   const data = await res.json()
   if (!Array.isArray(data?.results)) return []
 
-  return data.results
-    .filter(
-      (item: unknown): item is Record<string, unknown> =>
-        item !== null &&
-        typeof item === "object" &&
-        typeof (item as Record<string, unknown>).latitude === "number" &&
-        typeof (item as Record<string, unknown>).longitude === "number",
-    )
-    .map((item: Record<string, unknown>) => ({
-      name: typeof item.name === "string" ? item.name : "",
-      admin1: typeof item.admin1 === "string" ? item.admin1 : "",
-      country: typeof item.country === "string" ? item.country : "",
-      latitude: item.latitude as number,
-      longitude: item.longitude as number,
-      timezone: typeof item.timezone === "string" ? item.timezone : "",
-    }))
+  const cities: City[] = []
+  for (const item of data.results) {
+    const city = parseCity(item)
+    if (city) cities.push(city)
+  }
+  return cities
 }

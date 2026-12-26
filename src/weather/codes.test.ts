@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { dominantKind, precipitationSeverity, skyKind, skyLabel } from "./codes.ts"
+import { dominantKind, precipitationSeverity, skyKind, skyLabel, type SkyKind } from "./codes.ts"
 
 test("код погоды → вид неба", () => {
   assert.equal(skyKind(0), "clear")
@@ -17,8 +17,9 @@ test("код погоды → вид неба", () => {
 })
 
 test("вид неба → слово", () => {
+  const kinds: SkyKind[] = ["clear", "partly", "cloudy", "overcast", "fog", "drizzle", "rain", "snow", "thunder"]
   assert.deepEqual(
-    ["clear", "partly", "cloudy", "overcast", "fog", "drizzle", "rain", "snow", "thunder"].map(skyLabel),
+    kinds.map(skyLabel),
     ["ясно", "малооблачно", "облачно", "пасмурно", "туман", "морось", "дождь", "снег", "гроза"],
   )
 })

@@ -8,9 +8,13 @@ import { skyLabel } from './weather/codes'
 import WeatherIcon from './components/WeatherIcon.vue'
 import CitySearch from './components/CitySearch.vue'
 
+type LoadState =
+  | { kind: "loading" }
+  | { kind: "error" }
+  | { kind: "ready"; view: TodayView }
+
 const city = ref<City | null>(null)
-const view = ref<TodayView | null>(null)
-const status = ref<"loading" | "error" | "ready" | "idle">("idle")
+const state = ref<LoadState>({ kind: "loading" })
 const searchOpen = ref(false)
 
 let controller: AbortController | null = null
@@ -21,16 +25,14 @@ async function load() {
   const ac = new AbortController()
   controller = ac
 
-  status.value = "loading"
-  view.value = null
+  state.value = { kind: "loading" }
   try {
     const forecast = await fetchForecast(city.value, ac.signal)
     if (ac.signal.aborted) return
-    view.value = buildTodayView(forecast, Date.now())
-    status.value = "ready"
+    state.value = { kind: "ready", view: buildTodayView(forecast, Date.now()) }
   } catch (e) {
     if (ac.signal.aborted) return
-    status.value = "error"
+    state.value = { kind: "error" }
   }
 }
 
@@ -46,8 +48,6 @@ function onSearchClose() {
     searchOpen.value = false
   }
 }
-
-defineExpose({ onCityChosen })
 
 onMounted(() => {
   const loaded = loadCity()
@@ -66,7 +66,7 @@ onUnmounted(() => {
 <template>
   <main class="screen">
     <header class="header" v-if="city">
-      <button class="city-pill" @click="searchOpen = true">{{ city.name }}</button>
+      <button class="city-pill" @click.stop="searchOpen = true">{{ city.name }}</button>
     </header>
 
     <div v-if="!city || searchOpen">
@@ -78,33 +78,33 @@ onUnmounted(() => {
     </div>
     
     <template v-if="city">
-      <template v-if="status === 'loading' && !view">
+      <template v-if="state.kind === 'loading'">
         <p class="muted">Загружаю…</p>
       </template>
 
-      <template v-else-if="status === 'error'">
+      <template v-else-if="state.kind === 'error'">
         <p class="muted">Не удалось загрузить погоду.</p>
         <button class="retry-btn" @click="load">Повторить</button>
       </template>
 
-      <template v-else-if="status === 'ready' && view">
+      <template v-else-if="state.kind === 'ready'">
         <div class="main-block">
           <p class="muted">Погода сегодня:</p>
-          <h1 v-if="view.verdict" class="verdict">
-            <template v-if="view.verdict.kind === 'same'">
+          <h1 v-if="state.view.verdict" class="verdict">
+            <template v-if="state.view.verdict.kind === 'same'">
               ПРИМЕРНО КАК ВЧЕРА.
             </template>
             <template v-else>
-              НА {{ view.verdict.degrees }}° {{ view.verdict.kind === 'warmer' ? 'ТЕПЛЕЕ,' : 'ХОЛОДНЕЕ,' }}<br>
+              НА {{ state.view.verdict.degrees }}° {{ state.view.verdict.kind === 'warmer' ? 'ТЕПЛЕЕ,' : 'ХОЛОДНЕЕ,' }}<br>
               <span class="verdict-sub">чем вчера.</span>
             </template>
           </h1>
-          <p class="muted conditions">{{ view.conditions }}</p>
+          <p class="muted conditions">{{ state.view.conditions }}</p>
         </div>
 
-        <table class="parts-table" v-if="view.parts.length > 0">
+        <table class="parts-table" v-if="state.view.parts.length > 0">
           <tbody>
-            <tr v-for="part in view.parts" :key="part.name">
+            <tr v-for="part in state.view.parts" :key="part.name">
               <td class="part-name">{{ part.name }}</td>
               <td class="part-temp">{{ part.temp ?? '—' }}</td>
               <td class="part-icon">
@@ -124,8 +124,8 @@ onUnmounted(() => {
           </tbody>
         </table>
 
-        <ul class="hours-list" v-if="view.hours.length > 0">
-          <li v-for="hour in view.hours" :key="hour.time" class="hour-row" :aria-current="hour.current ? 'true' : undefined">
+        <ul class="hours-list" v-if="state.view.hours.length > 0">
+          <li v-for="hour in state.view.hours" :key="hour.time" class="hour-row" :aria-current="hour.current ? 'true' : undefined">
             <span class="hour-prefix" aria-hidden="true">{{ hour.current ? '>' : '' }}</span>
             <span class="hour-time">{{ hour.time }}</span>
             <WeatherIcon :kind="hour.kind" />
@@ -135,8 +135,8 @@ onUnmounted(() => {
           </li>
         </ul>
 
-        <ul class="week-list" v-if="view.week.length > 0">
-          <li v-for="day in view.week" :key="day.dateLabel" class="day-row">
+        <ul class="week-list" v-if="state.view.week.length > 0">
+          <li v-for="day in state.view.week" :key="day.dateLabel" class="day-row">
             <span class="day-date">{{ day.dateLabel }}</span>
             <span class="day-range">{{ day.range ?? '—' }}</span>
             <span class="day-icon">

@@ -23,10 +23,7 @@ const inputRef = ref<HTMLInputElement | null>(null)
 const rootRef = ref<HTMLElement | null>(null)
 
 function onClickOutside(e: MouseEvent) {
-  if (!rootRef.value) return
-  const target = e.target as HTMLElement
-  if (rootRef.value.contains(target)) return
-  if (target.closest('.city-pill')) return
+  if (e.target instanceof Node && rootRef.value?.contains(e.target)) return
   emit('close')
 }
 
