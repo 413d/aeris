@@ -1,5 +1,10 @@
-# Vue 3 + TypeScript + Vite
+# aeris
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Личная PWA погоды со сравнением сегодняшней погоды со вчера.
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+Адрес приложения: https://413d.github.io/aeris/
+Новая версия публикуется автоматически при каждом push в `main`.
+
+Команды: `npm install`, `npm run dev`, `npm test`, `npm run build`.
+
+Данные: [Open-Meteo](https://open-meteo.com/)
