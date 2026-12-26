@@ -12,8 +12,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then(async (cache) => {
       await cache.addAll(SHELL)
-      const res = await fetch("./")
-      const html = await res.text()
+      const html = await (await cache.match("./")).text()
       const assets = html.match(/\.\/assets\/[^"'\s>]+/g) || []
       if (assets.length) await cache.addAll([...new Set(assets)])
     }),
@@ -51,7 +50,11 @@ self.addEventListener("fetch", (event) => {
     return
   }
   // файлы приложения: из кэша, при первом запросе — из сети и в кэш
+  // ignoreVary: скрипты браузер запрашивает с заголовком Origin, а ответ сервера зависит от него (vary: Origin),
+  // иначе запись, сделанная при установке, не находится и без сети файл не открывается
   event.respondWith(
-    caches.match(request).then((hit) => hit || fetch(request).then((response) => cachePut(request, response))),
+    caches
+      .match(request, { ignoreVary: true })
+      .then((hit) => hit || fetch(request).then((response) => cachePut(request, response))),
   )
 })
