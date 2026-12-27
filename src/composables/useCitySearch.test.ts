@@ -267,3 +267,33 @@ test("смена locale передаётся в searchCities и перезапр
   await tick(20)
   assert.equal(calls.length, 2)
 })
+
+test("смена locale из состояния empty перезапрашивает поиск на новом языке", async () => {
+  const calls: Array<{ q: string; locale: Locale | undefined }> = []
+  const locale = ref<Locale>("en")
+
+  const search = useCitySearch({
+    locale,
+    debounceMs: 5,
+    searchCities: async (q, _signal, loc) => {
+      calls.push({ q, locale: loc })
+      return loc === "ru" ? [{ ...berlin, name: "Тверь" }] : []
+    },
+  })
+
+  search.onInput("Тверь")
+  await tick(25)
+  assert.equal(search.state.value.kind, "empty")
+  assert.deepEqual(calls, [{ q: "Тверь", locale: "en" }])
+
+  locale.value = "ru"
+  await tick(25)
+  assert.deepEqual(calls, [
+    { q: "Тверь", locale: "en" },
+    { q: "Тверь", locale: "ru" },
+  ])
+  assert.equal(search.state.value.kind, "results")
+  assert.equal(search.state.value.cities[0]?.name, "Тверь")
+
+  search.dispose()
+})

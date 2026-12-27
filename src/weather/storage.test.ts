@@ -150,3 +150,27 @@ test("локаль сохраняется, валидируется и безо�
   assert.equal(loadLocale(throwingStorage), null)
   assert.equal(saveLocale("en", throwingStorage), false)
 })
+
+test("ошибка доступа к геттеру globalThis.localStorage не выбрасывает исключение", () => {
+  const originalDesc = Object.getOwnPropertyDescriptor(globalThis, "localStorage")
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    get() {
+      throw new Error("SecurityError: localStorage disabled")
+    },
+  })
+  try {
+    assert.equal(loadLocale(), null)
+    assert.equal(saveLocale("ru"), false)
+    assert.equal(loadCity(), null)
+    assert.equal(saveCity(spb), false)
+    assert.equal(loadForecast(spb), null)
+    assert.equal(saveForecast(spb, sampleForecast, 1000), false)
+  } finally {
+    if (originalDesc) {
+      Object.defineProperty(globalThis, "localStorage", originalDesc)
+    } else {
+      delete (globalThis as { localStorage?: unknown }).localStorage
+    }
+  }
+})

@@ -21,9 +21,10 @@ export function cityKey(city: City): string {
   return `${lat},${lon}`
 }
 
-export function loadCity(storage: Storage = localStorage): City | null {
+export function loadCity(storage?: Storage): City | null {
   try {
-    const raw = storage.getItem(CITY_KEY)
+    const store = storage ?? localStorage
+    const raw = store.getItem(CITY_KEY)
     if (!raw) return null
     return parseCity(JSON.parse(raw))
   } catch {
@@ -31,18 +32,20 @@ export function loadCity(storage: Storage = localStorage): City | null {
   }
 }
 
-export function saveCity(city: City, storage: Storage = localStorage): boolean {
+export function saveCity(city: City, storage?: Storage): boolean {
   try {
-    storage.setItem(CITY_KEY, JSON.stringify(city))
+    const store = storage ?? localStorage
+    store.setItem(CITY_KEY, JSON.stringify(city))
     return true
   } catch {
     return false
   }
 }
 
-export function loadForecast(city: City, storage: Storage = localStorage): CachedForecast | null {
+export function loadForecast(city: City, storage?: Storage): CachedForecast | null {
   try {
-    const raw = storage.getItem(FORECAST_KEY)
+    const store = storage ?? localStorage
+    const raw = store.getItem(FORECAST_KEY)
     if (!raw) return null
     const parsed: unknown = JSON.parse(raw)
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null
@@ -67,33 +70,36 @@ export function saveForecast(
   city: City,
   forecast: Forecast,
   fetchedAt: number,
-  storage: Storage = localStorage,
+  storage?: Storage,
 ): boolean {
   try {
+    const store = storage ?? localStorage
     const payload: CachedForecast = {
       version: 1,
       cityKey: cityKey(city),
       fetchedAt,
       forecast,
     }
-    storage.setItem(FORECAST_KEY, JSON.stringify(payload))
+    store.setItem(FORECAST_KEY, JSON.stringify(payload))
     return true
   } catch {
     return false
   }
 }
 
-export function loadLocale(storage: Storage = localStorage): Locale | null {
+export function loadLocale(storage?: Storage): Locale | null {
   try {
-    return normalizeLocale(storage.getItem(LOCALE_KEY))
+    const store = storage ?? localStorage
+    return normalizeLocale(store.getItem(LOCALE_KEY))
   } catch {
     return null
   }
 }
 
-export function saveLocale(locale: Locale, storage: Storage = localStorage): boolean {
+export function saveLocale(locale: Locale, storage?: Storage): boolean {
   try {
-    storage.setItem(LOCALE_KEY, locale)
+    const store = storage ?? localStorage
+    store.setItem(LOCALE_KEY, locale)
     return true
   } catch {
     return false
