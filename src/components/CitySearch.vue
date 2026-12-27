@@ -93,7 +93,10 @@ function onInputKeydown(e: KeyboardEvent): void {
 }
 
 onMounted(() => {
-  inputRef.value?.focus()
+  // Start screen stays calm on phones; focus only when search was opened from the header.
+  if (props.closable) {
+    inputRef.value?.focus()
+  }
   document.addEventListener("click", onClickOutside)
   document.addEventListener("keydown", onDocumentKeydown)
 })
@@ -106,29 +109,46 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="rootRef" class="city-search">
+  <div id="city-search" ref="rootRef" class="city-search">
     <div class="input-wrap">
-      <label for="city-input" class="sr-only">{{ t.cityLabelSr }}</label>
-      <input
-        id="city-input"
-        ref="inputRef"
-        v-model="query"
-        type="search"
-        enterkeyhint="search"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="words"
-        spellcheck="false"
-        role="combobox"
-        :aria-expanded="isExpanded"
-        aria-controls="city-results"
-        aria-autocomplete="list"
-        :aria-activedescendant="activeOptionId"
-        :placeholder="t.cityPlaceholder"
-        class="city-input"
-        @input="onInput"
-        @keydown="onInputKeydown"
-      />
+      <div class="input-field">
+        <svg
+          class="search-icon"
+          width="18"
+          height="18"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="8.5" cy="8.5" r="5.75" />
+          <path d="M13 13l4 4" />
+        </svg>
+        <label for="city-input" class="sr-only">{{ t.cityLabelSr }}</label>
+        <input
+          id="city-input"
+          ref="inputRef"
+          v-model="query"
+          name="city"
+          type="search"
+          enterkeyhint="search"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="words"
+          spellcheck="false"
+          role="combobox"
+          :aria-expanded="isExpanded"
+          aria-controls="city-results"
+          aria-autocomplete="list"
+          :aria-activedescendant="activeOptionId"
+          :placeholder="t.cityPlaceholder"
+          class="city-input"
+          @input="onInput"
+          @keydown="onInputKeydown"
+        />
+      </div>
       <button
         v-if="closable"
         type="button"
@@ -151,8 +171,8 @@ onUnmounted(() => {
       {{ t.nothingFound }}
     </p>
 
-    <div v-else-if="state.kind === 'error'" role="alert" class="message">
-      <p class="muted error-text">{{ t.searchError }}</p>
+    <div v-else-if="state.kind === 'error'" class="message">
+      <p role="alert" class="muted error-text">{{ t.searchError }}</p>
       <button type="button" class="control retry-btn" @click="retry">{{ t.retry }}</button>
     </div>
 
@@ -196,26 +216,42 @@ onUnmounted(() => {
 
 <style scoped>
 .city-search {
-  margin-bottom: 48px;
+  margin-bottom: 36px;
 }
 
 .input-wrap {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+}
+
+.input-field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  color: var(--muted);
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .city-input {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--control-height);
-  padding: 0 16px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px 0 42px;
   background: var(--surface);
-  color: inherit;
+  color: var(--text);
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  font-size: 17px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 300;
   line-height: 1.2;
 }
 
@@ -225,12 +261,14 @@ onUnmounted(() => {
 
 .cancel-btn {
   flex-shrink: 0;
-  padding: 0 14px;
+  padding: 0 12px;
 }
 
 .message {
-  font-size: 17px;
   margin: 0;
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.55;
 }
 
 .error-text {
@@ -243,7 +281,7 @@ onUnmounted(() => {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   transition: opacity 150ms ease;
 }
 
@@ -254,13 +292,19 @@ onUnmounted(() => {
 .result-btn {
   width: 100%;
   justify-content: flex-start;
-  padding: 10px 16px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 300;
   text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .result-btn.is-active {
   background: var(--surface-active);
-  border-color: rgba(255, 255, 255, 0.28);
 }
 
 @media (prefers-reduced-motion: reduce) {

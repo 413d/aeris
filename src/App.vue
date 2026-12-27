@@ -129,9 +129,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <main class="screen">
-    <div v-if="swRegistration" class="sw-banner" role="status">
-      <span class="muted">{{ t.swUpdateAvailable }}</span>
+  <a class="skip-link" href="#main-content">{{ t.skipToContent }}</a>
+  <div class="screen">
+    <div v-if="swRegistration" class="sw-banner">
+      <span class="muted" role="status">{{ t.swUpdateAvailable }}</span>
       <button
         type="button"
         class="control control--pill sw-btn"
@@ -176,11 +177,13 @@ onUnmounted(() => {
       </button>
 
       <div class="header-actions">
-        <div class="lang-wrap" @click.stop>
+        <div class="lang-wrap">
           <select
             :value="locale"
+            name="language"
             class="control control--pill lang-select"
             :aria-label="t.localeLabel"
+            @click.stop
             @change="onLocaleChange"
           >
             <option value="en">{{ t.localeOptions.en }}</option>
@@ -205,7 +208,7 @@ onUnmounted(() => {
         <button
           v-if="city"
           type="button"
-          class="control control--pill refresh-btn"
+          class="control refresh-btn"
           :aria-label="t.refreshForecastAria"
           :aria-busy="isRefreshing ? 'true' : undefined"
           :disabled="isRefreshing"
@@ -221,43 +224,53 @@ onUnmounted(() => {
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
-            class="refresh-icon"
-            :class="{ 'is-spinning': isRefreshing }"
           >
-            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-            <path d="M21 3v6h-6" />
+            <g class="refresh-icon" :class="{ 'is-spinning': isRefreshing }">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </g>
           </svg>
         </button>
       </div>
     </header>
 
-    <CitySearch
-      v-if="!city || searchOpen"
-      :closable="city !== null"
-      :locale="locale"
-      @select="onCityChosen"
-      @close="closeSearch(true)"
-    />
+    <main id="main-content" tabindex="-1">
+      <section v-if="!city" class="intro">
+        <h1 class="wordmark" translate="no">
+          aeris<span class="wordmark-degree" aria-hidden="true">°</span>
+        </h1>
+        <p class="intro-tagline">{{ t.introTagline }}</p>
+        <p class="muted intro-hint">{{ t.introHint }}</p>
+      </section>
 
-    <div
-      v-if="city"
-      class="today-wrap"
-      :class="{ 'is-dimmed': searchOpen }"
-      :aria-hidden="searchOpen ? 'true' : undefined"
-      :inert="searchOpen"
-    >
-      <TodayScreen
-        :city="city"
+      <CitySearch
+        v-if="!city || searchOpen"
+        :closable="city !== null"
         :locale="locale"
-        :view="view"
-        :status="status"
-        :is-refreshing="isRefreshing"
-        :refresh-error="refreshError"
-        :fetched-at="fetchedAt"
-        @retry="load(true)"
+        @select="onCityChosen"
+        @close="closeSearch(true)"
       />
-    </div>
-  </main>
+
+      <div
+        v-if="city"
+        class="today-wrap"
+        :class="{ 'is-dimmed': searchOpen }"
+        :aria-hidden="searchOpen ? 'true' : undefined"
+        :inert="searchOpen"
+      >
+        <TodayScreen
+          :city="city"
+          :locale="locale"
+          :view="view"
+          :status="status"
+          :is-refreshing="isRefreshing"
+          :refresh-error="refreshError"
+          :fetched-at="fetchedAt"
+          @retry="load(true)"
+        />
+      </div>
+    </main>
+  </div>
 </template>
 
 <style scoped>
@@ -269,21 +282,20 @@ onUnmounted(() => {
   padding: 8px 12px;
   margin-bottom: 16px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-size: 14px;
+  border-radius: var(--radius);
+  font-size: 13px;
 }
 
 .sw-btn {
-  padding: 0 14px;
-  font-size: 14px;
+  padding: 0 12px;
+  font-size: 12px;
   flex-shrink: 0;
 }
 
 .storage-notice {
   margin: 0 0 16px;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .header {
@@ -291,44 +303,15 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 40px;
+  margin-bottom: 44px;
 }
 
 .city-pill {
+  justify-content: flex-start;
   min-width: 0;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-.lang-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.lang-select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding: 0 30px 0 14px;
-  font-size: 15px;
-}
-
-.lang-select option {
-  background: var(--surface);
-  color: var(--text);
-}
-
-.lang-chevron {
-  position: absolute;
-  right: 10px;
-  color: var(--muted);
-  pointer-events: none;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 400;
 }
 
 .city-pill-name {
@@ -347,14 +330,85 @@ onUnmounted(() => {
   transform: rotate(180deg);
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.lang-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lang-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0 26px 0 12px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.lang-select option {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+.lang-chevron {
+  position: absolute;
+  right: 9px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
 .refresh-btn {
   width: var(--control-height);
+  height: var(--control-height);
   padding: 0;
+  border-radius: 50%;
   flex-shrink: 0;
 }
 
 .refresh-icon.is-spinning {
+  transform-box: fill-box;
+  transform-origin: center;
   animation: spin 0.9s linear infinite;
+}
+
+.intro {
+  padding: 28px 0 32px;
+}
+
+.wordmark {
+  margin: 0 0 20px;
+  font-size: clamp(52px, 16vw, 64px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.wordmark-degree {
+  color: var(--muted);
+}
+
+.intro-tagline {
+  margin: 0 0 10px;
+  font-size: clamp(16px, 4.6vw, 18px);
+  font-weight: 400;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.intro-hint {
+  margin: 0;
+  max-width: 36ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  text-wrap: pretty;
 }
 
 .today-wrap {
@@ -362,7 +416,7 @@ onUnmounted(() => {
 }
 
 .today-wrap.is-dimmed {
-  opacity: 0.2;
+  opacity: 0.25;
   pointer-events: none;
 }
 

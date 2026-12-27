@@ -63,6 +63,8 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before
 
 Weather and geocoding data provided by [Open-Meteo](https://open-meteo.com/).
 
+Typography uses the self-hosted [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) family under the SIL Open Font License (see `public/fonts/OFL.txt`).
+
 ## License
 
 [MIT](LICENSE) © 2026 [413d](https://github.com/413d)

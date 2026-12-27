@@ -42,13 +42,32 @@ export function formatProbability(p: number | null): string | null {
   return `${r}%`
 }
 
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function dateFormatter(timeLocale: string): Intl.DateTimeFormat {
+  let formatter = dateFormatters.get(timeLocale)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(timeLocale, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    })
+    dateFormatters.set(timeLocale, formatter)
+  }
+  return formatter
+}
+
 export function formatDateLabel(date: string, locale: Locale = DEFAULT_LOCALE): string {
   const d = new Date(date + "T00:00:00Z")
   if (Number.isNaN(d.getTime())) return date
-  const t = MESSAGES[locale].date
-  const day = t.days[d.getUTCDay()] ?? ""
-  const month = t.months[d.getUTCMonth()] ?? ""
-  return t.format(day, d.getUTCDate(), month)
+  const parts = dateFormatter(MESSAGES[locale].ui.timeLocale).formatToParts(d)
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ""
+  const weekday = part("weekday")
+  const day = part("day")
+  const month = part("month").replace(/\.$/, "")
+  if (!weekday || !day || !month) return date
+  return `${weekday} ${day} ${month}`
 }
 
 export function formatHour(time: string): string {

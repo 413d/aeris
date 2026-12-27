@@ -11,11 +11,6 @@ export type PrecipPhenomenon = "drizzle" | "rain" | "snow" | "thunder"
 export interface Messages {
   sky: Record<SkyKind, string>
   parts: Record<PartKey, string>
-  date: {
-    days: readonly string[]
-    months: readonly string[]
-    format: (weekday: string, day: number, month: string) => string
-  }
   delta: {
     sameAria: string
     warmerAria: (degrees: number) => string
@@ -37,6 +32,7 @@ export interface Messages {
     windUpTo: (ms: number) => string
   }
   ui: {
+    skipToContent: string
     localeLabel: string
     localeOptions: Record<Locale, string>
     timeLocale: string
@@ -44,6 +40,8 @@ export interface Messages {
     swUpdating: string
     swUpdate: string
     storageWarning: string
+    introTagline: string
+    introHint: string
     changeCityAria: (label: string) => string
     refreshForecastAria: string
     cityLabelSr: string
@@ -58,7 +56,6 @@ export interface Messages {
     loadingForecast: string
     offlineError: string
     networkError: string
-    todayOverline: string
     updatingWithTime: (time: string) => string
     updating: string
     offlineWithTime: (time: string) => string
@@ -66,13 +63,19 @@ export interface Messages {
     refreshErrorWithTime: (time: string) => string
     refreshError: string
     updatedAt: (time: string) => string
+    todayOverline: string
+    partsHeading: string
     partsCaption: string
+    partColumn: string
+    tempColumn: string
+    conditionsColumn: string
+    deltaColumn: string
     noData: string
     hourlyAria: string
-    nowSuffix: string
+    nowLabel: string
     precipChanceAria: (probability: string) => string
     weekAria: string
-    dataAttribution: string
+    dataPrefix: string
   }
 }
 
@@ -94,11 +97,6 @@ export const MESSAGES: Record<Locale, Messages> = {
       day: "day",
       evening: "evening",
       night: "night",
-    },
-    date: {
-      days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-      months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-      format: (weekday, day, month) => `${weekday} ${day} ${month}`,
     },
     delta: {
       sameAria: "same as yesterday",
@@ -123,45 +121,53 @@ export const MESSAGES: Record<Locale, Messages> = {
         drizzle: { will: "Drizzle expected", maybe: "Possible drizzle" },
       },
       almostNoWind: "almost no wind",
-      windUpTo: (ms) => `wind up to ${ms} m/s`,
+      windUpTo: (ms) => `wind up to ${ms}\u00a0m/s`,
     },
     ui: {
+      skipToContent: "Skip to content",
       localeLabel: "Language",
       localeOptions: { en: "EN", ru: "RU" },
       timeLocale: "en-GB",
       swUpdateAvailable: "Update available",
       swUpdating: "Updating…",
       swUpdate: "Update",
-      storageWarning: "Could not save data in your browser — settings apply only in this tab.",
+      storageWarning: "Couldn’t save data in this browser. Settings apply only in this tab.",
+      introTagline: "Today, compared with yesterday.",
+      introHint: "Search for a city to see the forecast and how it compares.",
       changeCityAria: (label) => `Change city: ${label}`,
       refreshForecastAria: "Refresh forecast",
       cityLabelSr: "Your city",
-      cityPlaceholder: "e.g., London",
+      cityPlaceholder: "Search city, e.g. London…",
       cancel: "Cancel",
       searching: "Searching…",
-      nothingFound: "Nothing found.",
-      searchError: "Could not search.",
+      nothingFound: "No cities matched. Try another spelling.",
+      searchError: "Couldn’t search. Check your connection, then retry.",
       retry: "Retry",
       searchResultsAria: "Search results",
       weatherInAria: (cityName) => `Weather in ${cityName}`,
       loadingForecast: "Loading forecast…",
-      offlineError: "You're offline. Could not load weather.",
-      networkError: "Could not load weather.",
-      todayOverline: "Today's weather:",
+      offlineError: "You’re offline. Connect to the internet, then retry.",
+      networkError: "Couldn’t load the weather. Check your connection, then retry.",
       updatingWithTime: (time) => `Updating · as of ${time}`,
       updating: "Updating…",
       offlineWithTime: (time) => `Offline · as of ${time}`,
       offline: "Offline",
-      refreshErrorWithTime: (time) => `Could not update · as of ${time}`,
-      refreshError: "Could not update",
+      refreshErrorWithTime: (time) => `Couldn’t update · as of ${time}`,
+      refreshError: "Couldn’t update",
       updatedAt: (time) => `Updated at ${time}`,
+      todayOverline: "Today’s weather is:",
+      partsHeading: "By Time of Day",
       partsCaption: "Weather by time of day",
+      partColumn: "Time of day",
+      tempColumn: "Temperature",
+      conditionsColumn: "Conditions",
+      deltaColumn: "vs. yesterday",
       noData: "no data",
-      hourlyAria: "Hourly forecast",
-      nowSuffix: " (now)",
+      hourlyAria: "Hourly Forecast",
+      nowLabel: "now",
       precipChanceAria: (probability) => `precipitation chance ${probability}`,
-      weekAria: "7-day forecast",
-      dataAttribution: "Data: Open-Meteo",
+      weekAria: "7-Day Forecast",
+      dataPrefix: "Data:",
     },
   },
   ru: {
@@ -181,11 +187,6 @@ export const MESSAGES: Record<Locale, Messages> = {
       day: "день",
       evening: "вечер",
       night: "ночь",
-    },
-    date: {
-      days: ["вс", "пн", "вт", "ср", "чт", "пт", "сб"],
-      months: ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"],
-      format: (weekday, day, month) => `${weekday} ${day} ${month}`,
     },
     delta: {
       sameAria: "как вчера",
@@ -210,31 +211,33 @@ export const MESSAGES: Record<Locale, Messages> = {
         drizzle: { will: "Будет морось", maybe: "Возможна морось" },
       },
       almostNoWind: "почти без ветра",
-      windUpTo: (ms) => `ветер до ${ms} м/с`,
+      windUpTo: (ms) => `ветер до ${ms}\u00a0м/с`,
     },
     ui: {
+      skipToContent: "Перейти к содержимому",
       localeLabel: "Язык",
       localeOptions: { en: "EN", ru: "RU" },
       timeLocale: "ru-RU",
       swUpdateAvailable: "Доступна новая версия",
       swUpdating: "Обновляю…",
       swUpdate: "Обновить",
-      storageWarning: "Не удалось сохранить данные в браузере — выбор действует только в этой вкладке.",
+      storageWarning: "Не удалось сохранить данные в браузере. Настройки действуют только в этой вкладке.",
+      introTagline: "Сегодня, по сравнению со вчера.",
+      introHint: "Найдите город, чтобы увидеть прогноз и разницу.",
       changeCityAria: (label) => `Сменить город: ${label}`,
       refreshForecastAria: "Обновить прогноз",
       cityLabelSr: "Ваш город",
-      cityPlaceholder: "Например, Санкт-Петербург",
+      cityPlaceholder: "Город, например Лондон…",
       cancel: "Отмена",
       searching: "Ищу…",
-      nothingFound: "Ничего не найдено.",
-      searchError: "Не удалось выполнить поиск.",
+      nothingFound: "Города не найдены. Попробуйте изменить запрос.",
+      searchError: "Не удалось выполнить поиск. Проверьте подключение и повторите попытку.",
       retry: "Повторить",
       searchResultsAria: "Результаты поиска",
       weatherInAria: (cityName) => `Погода в ${cityName}`,
       loadingForecast: "Загружаю прогноз…",
-      offlineError: "Нет сети. Не удалось загрузить погоду.",
-      networkError: "Не удалось загрузить погоду.",
-      todayOverline: "Погода сегодня:",
+      offlineError: "Нет сети. Подключитесь к интернету и повторите попытку.",
+      networkError: "Не удалось загрузить погоду. Проверьте подключение и повторите попытку.",
       updatingWithTime: (time) => `Обновляю · данные на ${time}`,
       updating: "Обновляю…",
       offlineWithTime: (time) => `Нет сети · данные на ${time}`,
@@ -242,13 +245,19 @@ export const MESSAGES: Record<Locale, Messages> = {
       refreshErrorWithTime: (time) => `Не удалось обновить · данные на ${time}`,
       refreshError: "Не удалось обновить",
       updatedAt: (time) => `Обновлено в ${time}`,
+      todayOverline: "Погода сегодня:",
+      partsHeading: "По частям суток",
       partsCaption: "Погода по частям суток",
+      partColumn: "Часть суток",
+      tempColumn: "Температура",
+      conditionsColumn: "Погода",
+      deltaColumn: "со вчера",
       noData: "нет данных",
       hourlyAria: "Почасовой прогноз",
-      nowSuffix: " (сейчас)",
+      nowLabel: "сейчас",
       precipChanceAria: (probability) => `вероятность осадков ${probability}`,
-      weekAria: "Прогноз на неделю",
-      dataAttribution: "Данные: Open-Meteo",
+      weekAria: "Прогноз на 7 дней",
+      dataPrefix: "Данные:",
     },
   },
 }
