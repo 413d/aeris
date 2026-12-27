@@ -1,6 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { ref } from "vue"
 import { useForecast } from "./useForecast.ts"
+import type { Locale } from "../weather/i18n.ts"
 import { cityKey, type CachedForecast } from "../weather/storage.ts"
 import type { City, Forecast } from "../weather/types.ts"
 
@@ -351,4 +353,42 @@ test("refreshIfStale повторяет запрос при наличии refre
   assert.equal(calls, 1)
   assert.equal(ctrl.refreshError.value, null)
   assert.equal(ctrl.view.value?.hours[0]?.temp, "+7°")
+})
+
+test("переключение locale мгновенно пересобирает view из кэша без запроса в сеть", async () => {
+  const clock = Date.UTC(2026, 11, 26, 11, 0)
+  let calls = 0
+  const locale = ref<Locale>("en")
+  const cached: CachedForecast = {
+    version: 1,
+    cityKey: cityKey(berlin),
+    fetchedAt: clock - 1000,
+    forecast: makeForecast(4),
+  }
+
+  const ctrl = useForecast({
+    locale,
+    loadCity: () => berlin,
+    loadForecast: () => cached,
+    fetchForecast: async () => {
+      calls++
+      throw new Error("offline")
+    },
+    now: () => clock,
+    isOnline: () => false,
+  })
+
+  await ctrl.load()
+  assert.equal(calls, 0)
+  assert.equal(ctrl.refreshError.value, "offline")
+  assert.equal(ctrl.fetchedAt.value, clock - 1000)
+  assert.equal(ctrl.view.value?.hours[0]?.label, "clear")
+  assert.equal(ctrl.view.value?.week[0]?.dateLabel, "Sat 26 Dec")
+
+  locale.value = "ru"
+  assert.equal(calls, 0)
+  assert.equal(ctrl.refreshError.value, "offline")
+  assert.equal(ctrl.fetchedAt.value, clock - 1000)
+  assert.equal(ctrl.view.value?.hours[0]?.label, "ясно")
+  assert.equal(ctrl.view.value?.week[0]?.dateLabel, "сб 26 дек")
 })

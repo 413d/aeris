@@ -1,5 +1,6 @@
-import { ref } from "vue"
+import { ref, watch, type Ref } from "vue"
 import { searchCities as defaultSearchCities } from "../weather/api.ts"
+import { DEFAULT_LOCALE, type Locale } from "../weather/i18n.ts"
 import type { City } from "../weather/types.ts"
 
 export type CitySearchKind = "idle" | "loading" | "empty" | "error" | "results"
@@ -12,7 +13,8 @@ export interface CitySearchState {
 }
 
 export interface UseCitySearchDeps {
-  searchCities?: (query: string, signal?: AbortSignal) => Promise<City[]>
+  locale?: Readonly<Ref<Locale>>
+  searchCities?: (query: string, signal?: AbortSignal, locale?: Locale) => Promise<City[]>
   debounceMs?: number
 }
 
@@ -24,6 +26,7 @@ const IDLE_STATE: CitySearchState = {
 }
 
 export function useCitySearch(deps: UseCitySearchDeps = {}) {
+  const activeLocale = deps.locale ?? ref<Locale>(DEFAULT_LOCALE)
   const runSearch = deps.searchCities ?? defaultSearchCities
   const debounceMs = deps.debounceMs ?? 300
 
@@ -63,7 +66,7 @@ export function useCitySearch(deps: UseCitySearchDeps = {}) {
     }
 
     try {
-      const list = await runSearch(text, ac.signal)
+      const list = await runSearch(text, ac.signal, activeLocale.value)
       if (ac !== controller || ac.signal.aborted) return
 
       if (list.length > 0) {
@@ -141,7 +144,24 @@ export function useCitySearch(deps: UseCitySearchDeps = {}) {
     return state.value.cities[idx] ?? null
   }
 
+  const stopLocaleWatch = watch(
+    activeLocale,
+    () => {
+      const text = query.value.trim()
+      if (text.length < 2) return
+      if (
+        state.value.kind === "results" ||
+        state.value.kind === "empty" ||
+        state.value.kind === "loading"
+      ) {
+        void performSearch(text)
+      }
+    },
+    { flush: "sync" },
+  )
+
   function dispose(): void {
+    stopLocaleWatch()
     clearTimer()
     abortInFlight()
   }

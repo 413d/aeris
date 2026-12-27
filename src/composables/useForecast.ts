@@ -1,5 +1,6 @@
-import { computed, ref, shallowRef } from "vue"
+import { computed, ref, shallowRef, type Ref } from "vue"
 import { fetchForecast as defaultFetchForecast } from "../weather/api.ts"
+import { DEFAULT_LOCALE, type Locale } from "../weather/i18n.ts"
 import {
   loadCity as defaultLoadCity,
   loadForecast as defaultLoadForecast,
@@ -16,6 +17,7 @@ export type RefreshError = "offline" | "network" | null
 export const DEFAULT_STALE_MS = 10 * 60_000
 
 export interface UseForecastDeps {
+  locale?: Readonly<Ref<Locale>>
   fetchForecast?: (city: City, signal?: AbortSignal) => Promise<Forecast>
   loadCity?: () => City | null
   saveCity?: (city: City) => boolean
@@ -26,6 +28,7 @@ export interface UseForecastDeps {
 }
 
 export function useForecast(deps: UseForecastDeps = {}) {
+  const activeLocale = deps.locale ?? ref<Locale>(DEFAULT_LOCALE)
   const getFetchForecast = deps.fetchForecast ?? defaultFetchForecast
   const getLoadCity = deps.loadCity ?? (() => defaultLoadCity())
   const getSaveCity = deps.saveCity ?? ((c: City) => defaultSaveCity(c))
@@ -48,7 +51,7 @@ export function useForecast(deps: UseForecastDeps = {}) {
 
   const view = computed<TodayView | null>(() => {
     if (!forecast.value) return null
-    return buildTodayView(forecast.value, now.value, city.value?.timezone)
+    return buildTodayView(forecast.value, now.value, city.value?.timezone, activeLocale.value)
   })
 
   let controller: AbortController | null = null

@@ -1,6 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { ref } from "vue"
 import { useCitySearch } from "./useCitySearch.ts"
+import type { Locale } from "../weather/i18n.ts"
 import type { City } from "../weather/types.ts"
 
 const berlin: City = {
@@ -222,4 +224,46 @@ test("клавиатурная навигация moveActive и selectActive", a
   assert.equal(search.state.value.activeIndex, 2)
 
   search.dispose()
+})
+
+test("смена locale передаётся в searchCities и перезапрашивает только активные результаты/empty до dispose", async () => {
+  const calls: Array<{ q: string; locale: Locale | undefined }> = []
+  const locale = ref<Locale>("en")
+
+  const search = useCitySearch({
+    locale,
+    debounceMs: 5,
+    searchCities: async (q, _signal, loc) => {
+      calls.push({ q, locale: loc })
+      return loc === "ru" ? [{ ...berlin, name: "Берлин" }] : [{ ...berlin, name: "Berlin" }]
+    },
+  })
+
+  // В idle и при коротком запросе смена языка не делает сетевых вызовов
+  locale.value = "ru"
+  search.onInput("B")
+  locale.value = "en"
+  await tick(20)
+  assert.deepEqual(calls, [])
+
+  // При показанных результатах смена языка перезапрашивает на новом языке
+  search.onInput("Berlin")
+  await tick(25)
+  assert.deepEqual(calls, [{ q: "Berlin", locale: "en" }])
+  assert.equal(search.state.value.kind, "results")
+  assert.equal(search.state.value.cities[0]?.name, "Berlin")
+
+  locale.value = "ru"
+  await tick(25)
+  assert.deepEqual(calls, [
+    { q: "Berlin", locale: "en" },
+    { q: "Berlin", locale: "ru" },
+  ])
+  assert.equal(search.state.value.cities[0]?.name, "Берлин")
+
+  // После dispose смена языка больше не вызывает поиск
+  search.dispose()
+  locale.value = "en"
+  await tick(20)
+  assert.equal(calls.length, 2)
 })
