@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest an improvement or new idea for aeris
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem does this solve or what is missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the simplest behavior you have in mind.
+    validations:
+      required: true

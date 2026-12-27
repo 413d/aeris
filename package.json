@@ -2,6 +2,27 @@
   "name": "aeris",
   "private": true,
   "version": "0.0.0",
+  "description": "Minimalist offline-first weather PWA comparing today's weather with yesterday.",
+  "license": "MIT",
+  "homepage": "https://413d.github.io/aeris/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/413d/aeris.git"
+  },
+  "bugs": {
+    "url": "https://github.com/413d/aeris/issues"
+  },
+  "keywords": [
+    "weather",
+    "pwa",
+    "vue",
+    "typescript",
+    "open-meteo",
+    "offline-first"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
