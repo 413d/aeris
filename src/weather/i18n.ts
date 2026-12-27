@@ -17,13 +17,9 @@ export interface Messages {
     colderAria: (degrees: number) => string
   }
   verdict: {
-    sameHeadline: string
-    sameAria: string
-    warmerHeadline: (degrees: number) => string
-    colderHeadline: (degrees: number) => string
-    subline: string
-    warmerAria: (degrees: number) => string
-    colderAria: (degrees: number) => string
+    same: string
+    warmer: (degrees: number) => string
+    colder: (degrees: number) => string
   }
   conditions: {
     noPrecipitation: string
@@ -63,7 +59,6 @@ export interface Messages {
     refreshErrorWithTime: (time: string) => string
     refreshError: string
     updatedAt: (time: string) => string
-    todayOverline: string
     partsHeading: string
     partsCaption: string
     partColumn: string
@@ -104,13 +99,9 @@ export const MESSAGES: Record<Locale, Messages> = {
       colderAria: (degrees) => `${degrees}° colder than yesterday`,
     },
     verdict: {
-      sameHeadline: "ABOUT THE SAME AS YESTERDAY.",
-      sameAria: "About the same as yesterday.",
-      warmerHeadline: (degrees) => `${degrees}° WARMER,`,
-      colderHeadline: (degrees) => `${degrees}° COLDER,`,
-      subline: "than yesterday.",
-      warmerAria: (degrees) => `${degrees}° warmer than yesterday.`,
-      colderAria: (degrees) => `${degrees}° colder than yesterday.`,
+      same: "About the same as yesterday",
+      warmer: (degrees) => `${degrees}° warmer than yesterday`,
+      colder: (degrees) => `${degrees}° colder than yesterday`,
     },
     conditions: {
       noPrecipitation: "No precipitation",
@@ -155,7 +146,6 @@ export const MESSAGES: Record<Locale, Messages> = {
       refreshErrorWithTime: (time) => `Couldn’t update · as of ${time}`,
       refreshError: "Couldn’t update",
       updatedAt: (time) => `Updated at ${time}`,
-      todayOverline: "Today’s weather is:",
       partsHeading: "By Time of Day",
       partsCaption: "Weather by time of day",
       partColumn: "Time of day",
@@ -194,13 +184,9 @@ export const MESSAGES: Record<Locale, Messages> = {
       colderAria: (degrees) => `на ${degrees}° холоднее, чем вчера`,
     },
     verdict: {
-      sameHeadline: "ПРИМЕРНО КАК ВЧЕРА.",
-      sameAria: "Примерно как вчера.",
-      warmerHeadline: (degrees) => `НА ${degrees}° ТЕПЛЕЕ,`,
-      colderHeadline: (degrees) => `НА ${degrees}° ХОЛОДНЕЕ,`,
-      subline: "чем вчера.",
-      warmerAria: (degrees) => `На ${degrees}° теплее, чем вчера.`,
-      colderAria: (degrees) => `На ${degrees}° холоднее, чем вчера.`,
+      same: "Примерно как вчера",
+      warmer: (degrees) => `На ${degrees}° теплее, чем вчера`,
+      colder: (degrees) => `На ${degrees}° холоднее, чем вчера`,
     },
     conditions: {
       noPrecipitation: "Без осадков",
@@ -245,7 +231,6 @@ export const MESSAGES: Record<Locale, Messages> = {
       refreshErrorWithTime: (time) => `Не удалось обновить · данные на ${time}`,
       refreshError: "Не удалось обновить",
       updatedAt: (time) => `Обновлено в ${time}`,
-      todayOverline: "Погода сегодня:",
       partsHeading: "По частям суток",
       partsCaption: "Погода по частям суток",
       partColumn: "Часть суток",

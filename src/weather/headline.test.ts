@@ -18,38 +18,14 @@ test("вывода нет, если не хватает данных", () => {
   assert.equal(dayVerdict(5, null), null)
 })
 
-test("verdictDisplay возвращает готовые строки и aria (по умолчанию en, а также ru)", () => {
-  assert.deepEqual(verdictDisplay({ kind: "same", degrees: 0 }), {
-    headline: "ABOUT THE SAME AS YESTERDAY.",
-    subline: null,
-    aria: "About the same as yesterday.",
-  })
-  assert.deepEqual(verdictDisplay({ kind: "warmer", degrees: 4 }), {
-    headline: "4° WARMER,",
-    subline: "than yesterday.",
-    aria: "4° warmer than yesterday.",
-  })
-  assert.deepEqual(verdictDisplay({ kind: "colder", degrees: 3 }), {
-    headline: "3° COLDER,",
-    subline: "than yesterday.",
-    aria: "3° colder than yesterday.",
-  })
+test("verdictDisplay возвращает готовые строки (по умолчанию en, а также ru)", () => {
+  assert.equal(verdictDisplay({ kind: "same", degrees: 0 }), "About the same as yesterday")
+  assert.equal(verdictDisplay({ kind: "warmer", degrees: 4 }), "4° warmer than yesterday")
+  assert.equal(verdictDisplay({ kind: "colder", degrees: 3 }), "3° colder than yesterday")
 
-  assert.deepEqual(verdictDisplay({ kind: "same", degrees: 0 }, "ru"), {
-    headline: "ПРИМЕРНО КАК ВЧЕРА.",
-    subline: null,
-    aria: "Примерно как вчера.",
-  })
-  assert.deepEqual(verdictDisplay({ kind: "warmer", degrees: 4 }, "ru"), {
-    headline: "НА 4° ТЕПЛЕЕ,",
-    subline: "чем вчера.",
-    aria: "На 4° теплее, чем вчера.",
-  })
-  assert.deepEqual(verdictDisplay({ kind: "colder", degrees: 3 }, "ru"), {
-    headline: "НА 3° ХОЛОДНЕЕ,",
-    subline: "чем вчера.",
-    aria: "На 3° холоднее, чем вчера.",
-  })
+  assert.equal(verdictDisplay({ kind: "same", degrees: 0 }, "ru"), "Примерно как вчера")
+  assert.equal(verdictDisplay({ kind: "warmer", degrees: 4 }, "ru"), "На 4° теплее, чем вчера")
+  assert.equal(verdictDisplay({ kind: "colder", degrees: 3 }, "ru"), "На 3° холоднее, чем вчера")
 })
 
 test("дождь: «будет» / expected от 60%, иначе «возможен» / Possible", () => {

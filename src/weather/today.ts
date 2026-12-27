@@ -25,6 +25,7 @@ export interface DayRow {
 }
 
 export interface TodayView {
+  currentTemp: string | null
   verdict: DayVerdict | null
   conditions: string | null
   parts: PartView[]
@@ -87,5 +88,7 @@ export function buildTodayView(
       precipitation: formatProbability(entry.precipitationProbabilityMax),
     }))
 
-  return { verdict, conditions, parts, hasParts, hours, week }
+  const currentTemp = hours[0]?.temp ?? null
+
+  return { currentTemp, verdict, conditions, parts, hasParts, hours, week }
 }

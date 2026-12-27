@@ -10,12 +10,6 @@ export interface DayVerdict {
   degrees: number
 }
 
-export interface VerdictDisplay {
-  headline: string
-  subline: string | null
-  aria: string
-}
-
 function isPrecipKind(kind: SkyKind): kind is PrecipPhenomenon {
   return kind === "drizzle" || kind === "rain" || kind === "snow" || kind === "thunder"
 }
@@ -26,27 +20,11 @@ export function dayVerdict(todayMax: number | null, yesterdayMax: number | null)
   return { kind: delta.kind, degrees: delta.degrees }
 }
 
-export function verdictDisplay(verdict: DayVerdict, locale: Locale = DEFAULT_LOCALE): VerdictDisplay {
+export function verdictDisplay(verdict: DayVerdict, locale: Locale = DEFAULT_LOCALE): string {
   const t = MESSAGES[locale].verdict
-  if (verdict.kind === "same") {
-    return {
-      headline: t.sameHeadline,
-      subline: null,
-      aria: t.sameAria,
-    }
-  }
-  if (verdict.kind === "warmer") {
-    return {
-      headline: t.warmerHeadline(verdict.degrees),
-      subline: t.subline,
-      aria: t.warmerAria(verdict.degrees),
-    }
-  }
-  return {
-    headline: t.colderHeadline(verdict.degrees),
-    subline: t.subline,
-    aria: t.colderAria(verdict.degrees),
-  }
+  if (verdict.kind === "same") return t.same
+  if (verdict.kind === "warmer") return t.warmer(verdict.degrees)
+  return t.colder(verdict.degrees)
 }
 
 export function conditionsSentence(hours: HourPoint[], locale: Locale = DEFAULT_LOCALE): string | null {

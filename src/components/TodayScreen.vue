@@ -57,9 +57,8 @@ const statusText = computed(() => {
     <div class="skeleton" aria-busy="true">
       <p role="status" class="sr-only">{{ t.loadingForecast }}</p>
       <div class="skel-hero">
-        <div class="skel-bar skel-label" />
-        <div class="skel-bar skel-title" />
-        <div class="skel-bar skel-title-sub" />
+        <div class="skel-bar skel-temp" />
+        <div class="skel-bar skel-verdict" />
         <div class="skel-bar skel-line" />
       </div>
       <div class="skel-section">
@@ -85,14 +84,9 @@ const statusText = computed(() => {
 
   <template v-else-if="view">
     <div class="hero">
-      <p class="hero-label">{{ t.todayOverline }}</p>
-      <h1 v-if="verdictText" class="verdict" :aria-label="verdictText.aria">
-        <span aria-hidden="true">
-          {{ verdictText.headline }}
-          <template v-if="verdictText.subline">
-            <br /><span class="verdict-sub">{{ verdictText.subline }}</span>
-          </template>
-        </span>
+      <h1 v-if="view.currentTemp || verdictText" class="hero-heading">
+        <span v-if="view.currentTemp" class="hero-temp tabular-nums">{{ view.currentTemp }}</span>
+        <span v-if="verdictText" class="verdict">{{ verdictText }}</span>
       </h1>
       <h1 v-else class="sr-only">{{ t.weatherInAria(city.name) }}</h1>
 
@@ -229,33 +223,33 @@ const statusText = computed(() => {
   margin-bottom: 56px;
 }
 
-.hero-label {
-  margin: 0 0 10px;
-  font-size: 15px;
+.hero-heading {
+  margin: 0 0 8px;
   font-weight: 300;
-  line-height: 1.5;
+}
+
+.hero-temp {
+  display: block;
+  font-size: clamp(52px, 15vw, 64px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
   color: var(--text);
 }
 
 .verdict {
-  margin: 0 0 18px;
-  font-size: clamp(24px, 7.2vw, 30px);
+  display: block;
+  font-size: clamp(17px, 4.8vw, 19px);
   font-weight: 400;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
   color: var(--text);
   overflow-wrap: break-word;
   text-wrap: balance;
 }
 
-.verdict-sub {
-  display: inline-block;
-  margin-top: 4px;
-  font-size: 15px;
-  font-weight: 300;
-  line-height: 1.5;
-  letter-spacing: 0;
-  color: var(--muted);
+.hero-temp + .verdict {
+  margin-top: 12px;
 }
 
 .conditions {
@@ -484,27 +478,21 @@ const statusText = computed(() => {
   animation: pulse 1.4s ease-in-out infinite;
 }
 
-.skel-label {
-  width: 140px;
-  height: 16px;
-  margin-bottom: 12px;
+.skel-temp {
+  width: 112px;
+  height: 58px;
 }
 
-.skel-title {
-  width: 85%;
-  height: 30px;
-}
-
-.skel-title-sub {
-  width: 42%;
-  height: 20px;
-  margin-top: 10px;
+.skel-verdict {
+  width: 78%;
+  height: 22px;
+  margin-top: 14px;
 }
 
 .skel-line {
   width: 65%;
   height: 16px;
-  margin-top: 20px;
+  margin-top: 12px;
 }
 
 .skel-row {

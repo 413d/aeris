@@ -9,7 +9,7 @@ A minimalist, offline-first weather PWA that answers one question first: **how d
 
 ## Features
 
-- **Today vs. yesterday verdict** — headline temperature comparison (`4° WARMER, than yesterday`) plus plain-language precipitation and wind summary.
+- **Today vs. yesterday verdict** — current temperature and comparison (`+24°`, `4° warmer than yesterday`) plus plain-language precipitation and wind summary.
 - **Time-of-day breakdown** — morning, day, evening, and upcoming night averages with deltas against the previous day.
 - **Hourly & 7-day forecast** — remaining hours today (highlighting the current hour) and a 7-day outlook.
 - **Bilingual UI (English & Russian)** — defaults to English, auto-detects Russian from the browser's primary language on first visit, and switches anytime via the header dropdown (`EN` / `RU`).

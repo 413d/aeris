@@ -29,6 +29,7 @@ const allHours = Array.from({ length: 24 }, (_, i) =>
 
 test("список часов: с текущего до 23:00, текущий отмечен, id и date сохранены", () => {
   const view = buildTodayView(forecast(allHours, [day("2026-12-26", 1, 10, 40)]), now)
+  assert.equal(view.currentTemp, "+15°")
   assert.equal(view.hours.length, 9)
   assert.equal(view.hours[0]?.id, "2026-12-26T15:00")
   assert.equal(view.hours[0]?.time, "15:00")
@@ -110,8 +111,9 @@ test("вывод дня берётся из максимумов вчера и �
   assert.equal(ruView.week[0]?.dateLabel, "сб 26 дек")
 })
 
-test("нет данных — не падать, conditions null и hasParts false", () => {
+test("нет данных — не падать, currentTemp/conditions null и hasParts false", () => {
   const view = buildTodayView(forecast([], []), now)
+  assert.equal(view.currentTemp, null)
   assert.deepEqual(view.hours, [])
   assert.equal(view.verdict, null)
   assert.equal(view.conditions, null)
