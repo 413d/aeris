@@ -372,7 +372,7 @@ const statusText = computed(() => {
 
 .day-row {
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr) 24px 40px;
+  grid-template-columns: 100px minmax(0, 1fr) 24px 40px;
   align-items: center;
   gap: 8px;
   padding: 8px 0;
@@ -465,7 +465,7 @@ const statusText = computed(() => {
   }
 
   .day-row {
-    grid-template-columns: 80px minmax(0, 1fr) 24px 36px;
+    grid-template-columns: 90px minmax(0, 1fr) 24px 36px;
     gap: 6px;
   }
 }

@@ -297,3 +297,43 @@ test("смена locale из состояния empty перезапрашива
 
   search.dispose()
 })
+
+test("смена locale во время загрузки (loading) отменяет устаревший запрос и запрашивает на новом языке", async () => {
+  const d1 = deferred<City[]>()
+  const d2 = deferred<City[]>()
+  const signals: AbortSignal[] = []
+  const locales: Array<Locale | undefined> = []
+  const locale = ref<Locale>("en")
+  let idx = 0
+
+  const search = useCitySearch({
+    locale,
+    debounceMs: 5,
+    searchCities: (_q, signal, loc) => {
+      if (signal) signals.push(signal)
+      locales.push(loc)
+      return idx++ === 0 ? d1.promise : d2.promise
+    },
+  })
+
+  search.onInput("Berlin")
+  await tick(20)
+  assert.equal(search.state.value.kind, "loading")
+  assert.equal(signals[0]?.aborted, false)
+
+  locale.value = "ru"
+  assert.equal(signals[0]?.aborted, true)
+  assert.equal(signals[1]?.aborted, false)
+  assert.deepEqual(locales, ["en", "ru"])
+
+  d1.resolve([{ ...berlin, name: "Berlin" }])
+  await tick(10)
+  assert.equal(search.state.value.kind, "loading")
+
+  d2.resolve([{ ...berlin, name: "Берлин" }])
+  await d2.promise
+  assert.equal(search.state.value.kind, "results")
+  assert.equal(search.state.value.cities[0]?.name, "Берлин")
+
+  search.dispose()
+})
