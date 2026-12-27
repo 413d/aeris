@@ -1,30 +1,70 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { CITY_KEY, cityLabel, loadCity, saveCity } from "./storage.ts"
-import type { City } from "./types.ts"
+import {
+  CITY_KEY,
+  FORECAST_KEY,
+  cityKey,
+  cityLabel,
+  loadCity,
+  loadForecast,
+  saveCity,
+  saveForecast,
+} from "./storage.ts"
+import type { City, Forecast } from "./types.ts"
 
 function memoryStorage(): { storage: Storage; map: Map<string, string> } {
   const map = new Map<string, string>()
-  const storage = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) } as unknown as Storage
+  const storage = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+  } as unknown as Storage
   return { storage, map }
 }
 
-const spb: City = { name: "Санкт-Петербург", admin1: "Санкт-Петербург", country: "Россия", latitude: 59.93863, longitude: 30.31413, timezone: "Europe/Moscow" }
+const spb: City = {
+  name: "Санкт-Петербург",
+  admin1: "Санкт-Петербург",
+  country: "Россия",
+  latitude: 59.93863,
+  longitude: 30.31413,
+  timezone: "Europe/Moscow",
+}
 
-test("город сохраняется и читается", () => {
+const berlin: City = {
+  id: 2950159,
+  name: "Берлин",
+  admin1: "Берлин",
+  country: "Германия",
+  latitude: 52.52,
+  longitude: 13.41,
+  timezone: "Europe/Berlin",
+}
+
+const sampleForecast: Forecast = {
+  utcOffsetSeconds: 10800,
+  hourly: [
+    { time: "2026-12-26T12:00", temperature: 2, weatherCode: 3, precipitationProbability: 10, windSpeed: 4 },
+  ],
+  daily: [
+    { date: "2026-12-26", weatherCode: 3, tempMax: 3, tempMin: -1, precipitationProbabilityMax: 15 },
+  ],
+}
+
+test("город сохраняется и читается, saveCity возвращает true", () => {
   const { storage } = memoryStorage()
-  saveCity(spb, storage)
+  assert.equal(saveCity(spb, storage), true)
   assert.deepEqual(loadCity(storage), spb)
 })
 
-test("ошибка сохранения не выбрасывает исключение", () => {
+test("ошибка сохранения не выбрасывает исключение и возвращает false", () => {
   const throwingStorage = {
     getItem: () => null,
     setItem: () => {
       throw new Error("QuotaExceededError")
     },
   } as unknown as Storage
-  assert.doesNotThrow(() => saveCity(spb, throwingStorage))
+  assert.equal(saveCity(spb, throwingStorage), false)
+  assert.equal(saveForecast(spb, sampleForecast, 1000, throwingStorage), false)
 })
 
 test("повреждённая запись — это первый запуск", () => {
@@ -36,7 +76,45 @@ test("повреждённая запись — это первый запуск
   assert.equal(loadCity(storage), null)
 })
 
-test("подпись города: название, регион, страна, без пустых частей", () => {
-  assert.equal(cityLabel(spb), "Санкт-Петербург, Санкт-Петербург, Россия")
+test("подпись города: дедупликация повторяющихся и пустых частей", () => {
+  assert.equal(cityLabel(spb), "Санкт-Петербург, Россия")
   assert.equal(cityLabel({ ...spb, admin1: "" }), "Санкт-Петербург, Россия")
+  assert.equal(cityLabel({ ...spb, admin1: "Ленинградская область" }), "Санкт-Петербург, Ленинградская область, Россия")
+  assert.equal(cityLabel({ ...spb, admin1: "", country: "Санкт-Петербург" }), "Санкт-Петербург")
+})
+
+test("cityKey использует id при наличии, иначе координаты", () => {
+  assert.equal(cityKey(berlin), "id:2950159")
+  assert.equal(cityKey(spb), "59.9386,30.3141")
+})
+
+test("кэш прогноза: сохранение, чтение, несовпадение города, версии и повреждение", () => {
+  const { storage, map } = memoryStorage()
+  assert.equal(loadForecast(spb, storage), null)
+
+  assert.equal(saveForecast(spb, sampleForecast, 12345, storage), true)
+  assert.deepEqual(loadForecast(spb, storage), {
+    version: 1,
+    cityKey: cityKey(spb),
+    fetchedAt: 12345,
+    forecast: sampleForecast,
+  })
+
+  // другой город — кэш не подходит
+  assert.equal(loadForecast(berlin, storage), null)
+
+  // неверная версия
+  map.set(FORECAST_KEY, JSON.stringify({ version: 2, cityKey: cityKey(spb), fetchedAt: 12345, forecast: sampleForecast }))
+  assert.equal(loadForecast(spb, storage), null)
+
+  // битый JSON
+  map.set(FORECAST_KEY, "{broken")
+  assert.equal(loadForecast(spb, storage), null)
+
+  // битый прогноз внутри кэша
+  map.set(
+    FORECAST_KEY,
+    JSON.stringify({ version: 1, cityKey: cityKey(spb), fetchedAt: 12345, forecast: { utcOffsetSeconds: "bad" } }),
+  )
+  assert.equal(loadForecast(spb, storage), null)
 })

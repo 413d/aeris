@@ -23,7 +23,7 @@ const forecastBody = {
 test("прогноз: адрес запроса и разбор ответа", async () => {
   const { fetch, urls } = fakeFetch(200, forecastBody)
   const forecast = await fetchForecast(berlin, undefined, fetch)
-  const url = new URL(urls[0])
+  const url = new URL(urls[0]!)
   assert.equal(url.origin + url.pathname, "https://api.open-meteo.com/v1/forecast")
   assert.equal(url.searchParams.get("hourly"), "temperature_2m,weather_code,precipitation_probability,wind_speed_10m")
   assert.equal(url.searchParams.get("daily"), "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max")
@@ -37,27 +37,76 @@ test("прогноз: адрес запроса и разбор ответа", a
   assert.deepEqual(forecast.daily[0], { date: "2026-12-25", weatherCode: 3, tempMax: 7.2, tempMin: 1, precipitationProbabilityMax: 10 })
 })
 
-test("прогноз: ошибка ответа — исключение", async () => {
+test("прогноз: ошибка ответа и невалидный payload — исключение", async () => {
   await assert.rejects(fetchForecast(berlin, undefined, fakeFetch(503, {}).fetch))
   await assert.rejects(fetchForecast(berlin, undefined, fakeFetch(200, {}).fetch))
+  await assert.rejects(
+    fetchForecast(
+      berlin,
+      undefined,
+      fakeFetch(200, { utc_offset_seconds: "bad", hourly: { time: [] }, daily: { time: [] } }).fetch,
+    ),
+  )
 })
 
-test("поиск города: адрес, разбор, пропуск неполных результатов", async () => {
-  const body = { results: [{ name: "Санкт-Петербург", latitude: 59.9, longitude: 30.3, country: "Россия", admin1: "Санкт-Петербург", timezone: "Europe/Moscow" }, { name: "Без координат" }] }
+test("таймаут запроса завершается TimeoutError", async () => {
+  const hangingFetch: typeof fetch = (_input, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true })
+    })
+
+  await assert.rejects(
+    fetchForecast(berlin, undefined, hangingFetch, 15),
+    (err: unknown) => err instanceof Error && err.name === "TimeoutError",
+  )
+  await assert.rejects(
+    searchCities("Берлин", undefined, hangingFetch, 15),
+    (err: unknown) => err instanceof Error && err.name === "TimeoutError",
+  )
+})
+
+test("внешний AbortSignal сохраняет AbortError", async () => {
+  const ac = new AbortController()
+  const hangingFetch: typeof fetch = (_input, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true })
+    })
+
+  const promise = fetchForecast(berlin, ac.signal, hangingFetch, 5_000)
+  ac.abort()
+  await assert.rejects(promise, (err: unknown) => err instanceof Error && err.name === "AbortError")
+})
+
+test("поиск города: адрес, разбор, сохранение id и пропуск неполных результатов", async () => {
+  const body = {
+    results: [
+      {
+        id: 498817,
+        name: "Санкт-Петербург",
+        latitude: 59.9,
+        longitude: 30.3,
+        country: "Россия",
+        admin1: "Санкт-Петербург",
+        timezone: "Europe/Moscow",
+      },
+      { name: "Без координат" },
+    ],
+  }
   const { fetch, urls } = fakeFetch(200, body)
   const cities = await searchCities("Санкт-Петербург", undefined, fetch)
-  const url = new URL(urls[0])
+  const url = new URL(urls[0]!)
   assert.equal(url.origin + url.pathname, "https://geocoding-api.open-meteo.com/v1/search")
   assert.equal(url.searchParams.get("name"), "Санкт-Петербург")
   assert.equal(url.searchParams.get("count"), "6")
   assert.equal(url.searchParams.get("language"), "ru")
   assert.equal(url.searchParams.get("format"), "json")
   assert.equal(cities.length, 1)
-  assert.equal(cities[0].country, "Россия")
+  assert.equal(cities[0]?.id, 498817)
+  assert.equal(cities[0]?.country, "Россия")
 })
 
 test("поиск города: результат без названия пропускается", async () => {
-  const body = { results: [{ name: "", latitude: 59.9, longitude: 30.3 }, { latitude: 52.5, longitude: 13.4 }] }
+  const body = { results: [{ name: "  ", latitude: 59.9, longitude: 30.3 }, { latitude: 52.5, longitude: 13.4 }] }
   const { fetch } = fakeFetch(200, body)
   const cities = await searchCities("Берлин", undefined, fetch)
   assert.equal(cities.length, 0)

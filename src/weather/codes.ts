@@ -31,28 +31,16 @@ const CODE_TO_SKY: Record<number, SkyKind> = {
   99: "thunder",
 }
 
-const SKY_LABELS: Record<SkyKind, string> = {
-  clear: "ясно",
-  partly: "малооблачно",
-  cloudy: "облачно",
-  overcast: "пасмурно",
-  fog: "туман",
-  drizzle: "морось",
-  rain: "дождь",
-  snow: "снег",
-  thunder: "гроза",
-}
-
-const PRECIPITATION_SEVERITY: Record<SkyKind, number> = {
-  clear: 0,
-  partly: 0,
-  cloudy: 0,
-  overcast: 0,
-  fog: 0,
-  drizzle: 1,
-  rain: 2,
-  snow: 3,
-  thunder: 4,
+const SKY: Record<SkyKind, { label: string; severity: number }> = {
+  clear: { label: "ясно", severity: 0 },
+  partly: { label: "малооблачно", severity: 0 },
+  cloudy: { label: "облачно", severity: 0 },
+  overcast: { label: "пасмурно", severity: 0 },
+  fog: { label: "туман", severity: 0 },
+  drizzle: { label: "морось", severity: 1 },
+  rain: { label: "дождь", severity: 2 },
+  snow: { label: "снег", severity: 3 },
+  thunder: { label: "гроза", severity: 4 },
 }
 
 export function skyKind(code: number | null): SkyKind {
@@ -61,11 +49,11 @@ export function skyKind(code: number | null): SkyKind {
 }
 
 export function skyLabel(kind: SkyKind): string {
-  return SKY_LABELS[kind]
+  return SKY[kind].label
 }
 
 export function precipitationSeverity(kind: SkyKind): number {
-  return PRECIPITATION_SEVERITY[kind]
+  return SKY[kind].severity
 }
 
 export function dominantKind(kinds: SkyKind[]): SkyKind {
@@ -98,5 +86,5 @@ export function dominantKind(kinds: SkyKind[]): SkyKind {
     }
   }
 
-  return kinds[0]!
+  return kinds[0] ?? "overcast"
 }

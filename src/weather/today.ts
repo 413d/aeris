@@ -6,6 +6,7 @@ import { cityTime, hourIndex, shiftDate } from "./time.ts"
 import type { Forecast, HourPoint } from "./types.ts"
 
 export interface HourRow {
+  id: string
   time: string
   kind: SkyKind
   temp: string | null
@@ -15,6 +16,7 @@ export interface HourRow {
 }
 
 export interface DayRow {
+  date: string
   dateLabel: string
   kind: SkyKind
   range: string | null
@@ -23,21 +25,22 @@ export interface DayRow {
 
 export interface TodayView {
   verdict: DayVerdict | null
-  conditions: string
+  conditions: string | null
   parts: PartView[]
+  hasParts: boolean
   hours: HourRow[]
   week: DayRow[]
 }
 
-export function buildTodayView(forecast: Forecast, now: number): TodayView {
-  const { date: today, hour } = cityTime(now, forecast.utcOffsetSeconds)
+export function buildTodayView(forecast: Forecast, now: number, timezone?: string): TodayView {
+  const { date: today, hour } = cityTime(now, forecast.utcOffsetSeconds, timezone)
 
   const startIndex = hourIndex(forecast.hourly, today, hour)
   const remainingHours: HourPoint[] = []
   if (startIndex !== -1) {
     for (let i = startIndex; i < forecast.hourly.length; i++) {
       const point = forecast.hourly[i]
-      if (!point.time.startsWith(today)) break
+      if (!point || !point.time.startsWith(today)) break
       remainingHours.push(point)
     }
   }
@@ -45,6 +48,7 @@ export function buildTodayView(forecast: Forecast, now: number): TodayView {
   const hours: HourRow[] = remainingHours.map((point, index) => {
     const kind = skyKind(point.weatherCode)
     return {
+      id: point.time,
       time: formatHour(point.time),
       kind,
       temp: point.temperature === null ? null : formatTemp(point.temperature),
@@ -61,11 +65,13 @@ export function buildTodayView(forecast: Forecast, now: number): TodayView {
 
   const conditions = conditionsSentence(remainingHours)
   const parts = buildParts(forecast, today)
+  const hasParts = parts.some((p) => p.temp !== null)
 
   const week: DayRow[] = forecast.daily
     .filter((d) => d.date >= today)
     .slice(0, 7)
     .map((entry) => ({
+      date: entry.date,
       dateLabel: formatDateLabel(entry.date),
       kind: skyKind(entry.weatherCode),
       range:
@@ -75,5 +81,5 @@ export function buildTodayView(forecast: Forecast, now: number): TodayView {
       precipitation: formatProbability(entry.precipitationProbabilityMax),
     }))
 
-  return { verdict, conditions, parts, hours, week }
+  return { verdict, conditions, parts, hasParts, hours, week }
 }

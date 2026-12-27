@@ -1,9 +1,47 @@
-import { parseCity, type City, type DayPoint, type Forecast, type HourPoint } from "./types.ts"
+import { parseCity, parseForecast, type City, type Forecast } from "./types.ts"
+
+const FORECAST_TIMEOUT_MS = 10_000
+const SEARCH_TIMEOUT_MS = 8_000
+
+async function fetchJson(
+  url: string,
+  signal: AbortSignal | undefined,
+  timeoutMs: number,
+  fetchImpl: typeof fetch,
+): Promise<unknown> {
+  const timeoutSignal = AbortSignal.timeout(timeoutMs)
+  const combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
+  combinedSignal.throwIfAborted()
+
+  let onAbort: (() => void) | undefined
+  const abortPromise = new Promise<never>((_, reject) => {
+    onAbort = () => reject(combinedSignal.reason)
+    combinedSignal.addEventListener("abort", onAbort, { once: true })
+  })
+
+  try {
+    return await Promise.race([
+      (async () => {
+        const res = await fetchImpl(url, { signal: combinedSignal })
+        if (!res.ok) {
+          throw new Error(`request failed with status ${res.status}`)
+        }
+        return await res.json()
+      })(),
+      abortPromise,
+    ])
+  } finally {
+    if (onAbort) {
+      combinedSignal.removeEventListener("abort", onAbort)
+    }
+  }
+}
 
 export async function fetchForecast(
   city: City,
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
+  timeoutMs = FORECAST_TIMEOUT_MS,
 ): Promise<Forecast> {
   const params = new URLSearchParams({
     latitude: String(city.latitude),
@@ -15,43 +53,20 @@ export async function fetchForecast(
     timezone: "auto",
     wind_speed_unit: "ms",
   })
-  const res = await fetchImpl(`https://api.open-meteo.com/v1/forecast?${params}`, signal ? { signal } : undefined)
-  if (!res.ok) {
-    throw new Error(`forecast request failed with status ${res.status}`)
+
+  const data = await fetchJson(`https://api.open-meteo.com/v1/forecast?${params}`, signal, timeoutMs, fetchImpl)
+  const forecast = parseForecast(data)
+  if (!forecast) {
+    throw new Error("invalid forecast response")
   }
-
-  const data = await res.json()
-  if (!Array.isArray(data?.hourly?.time) || !Array.isArray(data?.daily?.time)) {
-    throw new Error("invalid forecast response: missing hourly or daily time array")
-  }
-
-  const hourly: HourPoint[] = data.hourly.time.map((time: string, i: number) => ({
-    time,
-    temperature: data.hourly.temperature_2m?.[i] ?? null,
-    weatherCode: data.hourly.weather_code?.[i] ?? null,
-    precipitationProbability: data.hourly.precipitation_probability?.[i] ?? null,
-    windSpeed: data.hourly.wind_speed_10m?.[i] ?? null,
-  }))
-
-  const daily: DayPoint[] = data.daily.time.map((date: string, i: number) => ({
-    date,
-    weatherCode: data.daily.weather_code?.[i] ?? null,
-    tempMax: data.daily.temperature_2m_max?.[i] ?? null,
-    tempMin: data.daily.temperature_2m_min?.[i] ?? null,
-    precipitationProbabilityMax: data.daily.precipitation_probability_max?.[i] ?? null,
-  }))
-
-  return {
-    utcOffsetSeconds: data.utc_offset_seconds ?? 0,
-    hourly,
-    daily,
-  }
+  return forecast
 }
 
 export async function searchCities(
   query: string,
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,
+  timeoutMs = SEARCH_TIMEOUT_MS,
 ): Promise<City[]> {
   const trimmed = query.trim()
   if (trimmed.length < 2) return []
@@ -62,16 +77,19 @@ export async function searchCities(
     language: "ru",
     format: "json",
   })
-  const res = await fetchImpl(`https://geocoding-api.open-meteo.com/v1/search?${params}`, signal ? { signal } : undefined)
-  if (!res.ok) {
-    throw new Error(`search request failed with status ${res.status}`)
+
+  const data = await fetchJson(
+    `https://geocoding-api.open-meteo.com/v1/search?${params}`,
+    signal,
+    timeoutMs,
+    fetchImpl,
+  )
+  if (!data || typeof data !== "object" || !Array.isArray((data as { results?: unknown }).results)) {
+    return []
   }
 
-  const data = await res.json()
-  if (!Array.isArray(data?.results)) return []
-
   const cities: City[] = []
-  for (const item of data.results) {
+  for (const item of (data as { results: unknown[] }).results) {
     const city = parseCity(item)
     if (city) cities.push(city)
   }

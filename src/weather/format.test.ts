@@ -33,5 +33,6 @@ test("дата и время", () => {
   assert.equal(formatDateLabel("2026-12-26"), "сб 26 дек")
   assert.equal(formatDateLabel("2027-01-01"), "пт 1 янв")
   assert.equal(formatDateLabel("2026-05-09"), "сб 9 мая")
+  assert.equal(formatDateLabel("not-a-date"), "not-a-date")
   assert.equal(formatHour("2026-12-26T15:00"), "15:00")
 })

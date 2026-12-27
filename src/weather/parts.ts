@@ -1,6 +1,6 @@
 import { dominantKind, skyKind, type SkyKind } from "./codes.ts"
 import { formatDelta, formatTemp, type Delta } from "./format.ts"
-import { shiftDate } from "./time.ts"
+import { selectHoursInWindow, shiftDate } from "./time.ts"
 import type { Forecast, HourPoint } from "./types.ts"
 
 export type PartName = "утро" | "день" | "вечер" | "ночь"
@@ -8,18 +8,26 @@ export type PartName = "утро" | "день" | "вечер" | "ночь"
 export interface PartView {
   name: PartName
   temp: string | null
-  kind: SkyKind
+  kind: SkyKind | null
   delta: Delta | null
 }
 
-function selectHours(hourly: HourPoint[], date: string, fromHour: number, toHour: number): HourPoint[] {
-  const prefix = `${date}T`
-  return hourly.filter((h) => {
-    if (!h.time.startsWith(prefix)) return false
-    const hour = Number(h.time.slice(prefix.length, prefix.length + 2))
-    return hour >= fromHour && hour < toHour
-  })
+type DayOffset = -1 | 0 | 1
+
+interface PartSpec {
+  name: PartName
+  targetDayOffset: DayOffset
+  compareDayOffset: DayOffset
+  fromHour: number
+  toHour: number
 }
+
+const PART_SPECS: readonly PartSpec[] = [
+  { name: "утро", targetDayOffset: 0, compareDayOffset: -1, fromHour: 6, toHour: 12 },
+  { name: "день", targetDayOffset: 0, compareDayOffset: -1, fromHour: 12, toHour: 18 },
+  { name: "вечер", targetDayOffset: 0, compareDayOffset: -1, fromHour: 18, toHour: 24 },
+  { name: "ночь", targetDayOffset: 1, compareDayOffset: 0, fromHour: 0, toHour: 6 },
+]
 
 function meanTemp(hours: HourPoint[]): number | null {
   let sum = 0
@@ -34,22 +42,15 @@ function meanTemp(hours: HourPoint[]): number | null {
 }
 
 export function buildParts(forecast: Forecast, today: string): PartView[] {
-  const slots: Array<{
-    name: PartName
-    targetDate: string
-    compareDate: string
-    fromHour: number
-    toHour: number
-  }> = [
-    { name: "утро", targetDate: today, compareDate: shiftDate(today, -1), fromHour: 6, toHour: 12 },
-    { name: "день", targetDate: today, compareDate: shiftDate(today, -1), fromHour: 12, toHour: 18 },
-    { name: "вечер", targetDate: today, compareDate: shiftDate(today, -1), fromHour: 18, toHour: 24 },
-    { name: "ночь", targetDate: shiftDate(today, 1), compareDate: today, fromHour: 0, toHour: 6 },
-  ]
+  const dates: Record<DayOffset, string> = {
+    [-1]: shiftDate(today, -1),
+    0: today,
+    1: shiftDate(today, 1),
+  }
 
-  return slots.map((slot) => {
-    const targetHours = selectHours(forecast.hourly, slot.targetDate, slot.fromHour, slot.toHour)
-    const compareHours = selectHours(forecast.hourly, slot.compareDate, slot.fromHour, slot.toHour)
+  return PART_SPECS.map((spec) => {
+    const targetHours = selectHoursInWindow(forecast.hourly, dates[spec.targetDayOffset], spec.fromHour, spec.toHour)
+    const compareHours = selectHoursInWindow(forecast.hourly, dates[spec.compareDayOffset], spec.fromHour, spec.toHour)
 
     const targetMean = meanTemp(targetHours)
     const compareMean = meanTemp(compareHours)
@@ -60,8 +61,8 @@ export function buildParts(forecast: Forecast, today: string): PartView[] {
     const kinds = targetHours
       .filter((h) => h.weatherCode !== null)
       .map((h) => skyKind(h.weatherCode))
-    const kind = dominantKind(kinds)
+    const kind = kinds.length > 0 ? dominantKind(kinds) : null
 
-    return { name: slot.name, temp, kind, delta }
+    return { name: spec.name, temp, kind, delta }
   })
 }

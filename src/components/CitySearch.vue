@@ -1,114 +1,187 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
-import { searchCities } from '../weather/api'
-import { cityLabel } from '../weather/storage'
-import type { City } from '../weather/types'
+import { computed, onMounted, onUnmounted, ref } from "vue"
+import { useCitySearch } from "../composables/useCitySearch"
+import { cityLabel } from "../weather/storage"
+import type { City } from "../weather/types"
 
-const props = defineProps<{
-  autofocus?: boolean
+defineProps<{
+  closable?: boolean
 }>()
 
 const emit = defineEmits<{
-  (e: 'select', city: City): void
-  (e: 'close'): void
+  (e: "select", city: City): void
+  (e: "close"): void
 }>()
 
-const query = ref('')
-const state = ref<'idle' | 'loading' | 'empty' | 'error' | 'results'>('idle')
-const results = ref<City[]>([])
+const { query, state, onInput, retry, moveActive, selectActive, dispose } = useCitySearch()
 
-let timeout: ReturnType<typeof setTimeout>
-let controller: AbortController | null = null
 const inputRef = ref<HTMLInputElement | null>(null)
 const rootRef = ref<HTMLElement | null>(null)
 
-function onClickOutside(e: MouseEvent) {
-  if (e.target instanceof Node && rootRef.value?.contains(e.target)) return
-  emit('close')
+const displayedCities = computed<City[]>(() => {
+  if (state.value.kind === "results") return state.value.cities
+  if (state.value.kind === "loading" && state.value.previousCities.length > 0) {
+    return state.value.previousCities
+  }
+  return []
+})
+
+const isExpanded = computed(() => displayedCities.value.length > 0)
+
+const activeOptionId = computed(() => {
+  if (state.value.kind !== "results") return undefined
+  const idx = state.value.activeIndex
+  if (idx < 0 || idx >= state.value.cities.length) return undefined
+  return optionId(idx)
+})
+
+function optionId(index: number): string {
+  return `city-option-${index}`
 }
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    emit('close')
+function isOptionActive(index: number): boolean {
+  return state.value.kind === "results" && state.value.activeIndex === index
+}
+
+function cityOptionKey(c: City): string | number {
+  return c.id ?? `${c.latitude},${c.longitude}`
+}
+
+function onClickOutside(e: MouseEvent): void {
+  if (e.target instanceof Node && rootRef.value?.contains(e.target)) return
+  emit("close")
+}
+
+function onDocumentKeydown(e: KeyboardEvent): void {
+  if (e.key === "Escape") {
+    e.preventDefault()
+    emit("close")
+  }
+}
+
+function onInputKeydown(e: KeyboardEvent): void {
+  if (e.key === "ArrowDown") {
+    e.preventDefault()
+    moveActive(1)
+    return
+  }
+  if (e.key === "ArrowUp") {
+    e.preventDefault()
+    moveActive(-1)
+    return
+  }
+  if (e.key === "Enter") {
+    const selected = selectActive()
+    if (selected) {
+      e.preventDefault()
+      emit("select", selected)
+      return
+    }
+    if (
+      query.value.trim().length >= 2 &&
+      (state.value.kind === "idle" || state.value.kind === "error")
+    ) {
+      e.preventDefault()
+      void retry()
+    }
   }
 }
 
 onMounted(() => {
-  if (props.autofocus) {
-    inputRef.value?.focus()
-  }
-  document.addEventListener('click', onClickOutside)
-  document.addEventListener('keydown', onKeydown)
+  inputRef.value?.focus()
+  document.addEventListener("click", onClickOutside)
+  document.addEventListener("keydown", onDocumentKeydown)
 })
 
 onUnmounted(() => {
-  clearTimeout(timeout)
-  controller?.abort()
-  document.removeEventListener('click', onClickOutside)
-  document.removeEventListener('keydown', onKeydown)
+  dispose()
+  document.removeEventListener("click", onClickOutside)
+  document.removeEventListener("keydown", onDocumentKeydown)
 })
-
-function onInput() {
-  const text = query.value.trim()
-  if (text.length < 2) {
-    clearTimeout(timeout)
-    controller?.abort()
-    controller = null
-    state.value = 'idle'
-    results.value = []
-    return
-  }
-
-  clearTimeout(timeout)
-  timeout = setTimeout(() => {
-    performSearch(text)
-  }, 300)
-}
-
-async function performSearch(text: string) {
-  clearTimeout(timeout)
-  controller?.abort()
-  controller = new AbortController()
-  state.value = 'loading'
-  
-  try {
-    const list = await searchCities(text, controller.signal)
-    results.value = list
-    state.value = list.length > 0 ? 'results' : 'empty'
-  } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') return
-    state.value = 'error'
-  }
-}
-
-function retry() {
-  performSearch(query.value.trim())
-}
 </script>
 
 <template>
-  <div class="city-search" ref="rootRef">
+  <div ref="rootRef" class="city-search">
     <div class="input-wrap">
       <label for="city-input" class="sr-only">Ваш город</label>
       <input
         id="city-input"
         ref="inputRef"
         v-model="query"
-        @input="onInput"
-        type="text"
+        type="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="words"
+        spellcheck="false"
+        role="combobox"
+        :aria-expanded="isExpanded"
+        aria-controls="city-results"
+        aria-autocomplete="list"
+        :aria-activedescendant="activeOptionId"
         placeholder="Например, Санкт-Петербург"
         class="city-input"
+        @input="onInput"
+        @keydown="onInputKeydown"
       />
+      <button
+        v-if="closable"
+        type="button"
+        class="control control--pill cancel-btn"
+        @click="emit('close')"
+      >
+        Отмена
+      </button>
     </div>
 
-    <div v-if="state === 'empty'" class="muted message">Ничего не найдено.</div>
-    <div v-else-if="state === 'error'" class="message">
-      <p class="muted">Не удалось выполнить поиск.</p>
-      <button class="retry-btn" @click="retry">Повторить</button>
+    <p
+      v-if="state.kind === 'loading' && displayedCities.length === 0"
+      role="status"
+      class="muted message"
+    >
+      Ищу…
+    </p>
+
+    <p v-else-if="state.kind === 'empty'" role="status" class="muted message">
+      Ничего не найдено.
+    </p>
+
+    <div v-else-if="state.kind === 'error'" role="alert" class="message">
+      <p class="muted error-text">Не удалось выполнить поиск.</p>
+      <button type="button" class="control retry-btn" @click="retry">Повторить</button>
     </div>
-    <ul v-else-if="state === 'results'" class="results-list">
-      <li v-for="(c, index) in results" :key="index">
-        <button class="result-btn" @click="emit('select', c)">
+
+    <span
+      v-if="state.kind === 'loading' && displayedCities.length > 0"
+      role="status"
+      class="sr-only"
+    >
+      Ищу…
+    </span>
+
+    <ul
+      v-show="displayedCities.length > 0"
+      id="city-results"
+      role="listbox"
+      aria-label="Результаты поиска"
+      :aria-busy="state.kind === 'loading' ? 'true' : undefined"
+      class="results-list"
+      :class="{ 'is-loading': state.kind === 'loading' }"
+    >
+      <li
+        v-for="(c, index) in displayedCities"
+        :key="cityOptionKey(c)"
+        role="presentation"
+      >
+        <button
+          :id="optionId(index)"
+          type="button"
+          role="option"
+          :aria-selected="isOptionActive(index)"
+          class="control result-btn"
+          :class="{ 'is-active': isOptionActive(index) }"
+          @click="emit('select', c)"
+        >
           {{ cityLabel(c) }}
         </button>
       </li>
@@ -120,26 +193,45 @@ function retry() {
 .city-search {
   margin-bottom: 48px;
 }
+
 .input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 16px;
 }
+
 .city-input {
-  background: var(--pill);
-  color: inherit;
-  border: none;
-  border-radius: 22px;
-  min-height: 44px;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-height);
   padding: 0 16px;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
   font-size: 17px;
-  width: 100%;
-  box-sizing: border-box;
+  line-height: 1.2;
 }
-.city-input:focus {
-  outline: none;
+
+.city-input::placeholder {
+  color: var(--muted);
 }
+
+.cancel-btn {
+  flex-shrink: 0;
+  padding: 0 14px;
+}
+
 .message {
   font-size: 17px;
+  margin: 0;
 }
+
+.error-text {
+  margin: 0;
+}
+
 .results-list {
   list-style: none;
   padding: 0;
@@ -147,17 +239,28 @@ function retry() {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: opacity 150ms ease;
 }
+
+.results-list.is-loading {
+  opacity: 0.55;
+}
+
 .result-btn {
-  background: var(--pill);
-  color: inherit;
-  border: none;
-  border-radius: 8px;
-  min-height: 44px;
-  padding: 8px 16px;
-  font-size: 17px;
   width: 100%;
+  justify-content: flex-start;
+  padding: 10px 16px;
   text-align: left;
-  cursor: pointer;
+}
+
+.result-btn.is-active {
+  background: var(--surface-active);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-list {
+    transition: none;
+  }
 }
 </style>
