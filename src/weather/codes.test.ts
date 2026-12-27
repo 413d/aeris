@@ -16,10 +16,14 @@ test("код погоды → вид неба", () => {
   assert.equal(skyKind(123), "overcast")
 })
 
-test("вид неба → слово", () => {
+test("вид неба → слово (по умолчанию en, а также ru)", () => {
   const kinds: SkyKind[] = ["clear", "partly", "cloudy", "overcast", "fog", "drizzle", "rain", "snow", "thunder"]
   assert.deepEqual(
-    kinds.map(skyLabel),
+    kinds.map((k) => skyLabel(k)),
+    ["clear", "partly cloudy", "cloudy", "overcast", "fog", "drizzle", "rain", "snow", "thunderstorm"],
+  )
+  assert.deepEqual(
+    kinds.map((k) => skyLabel(k, "ru")),
     ["ясно", "малооблачно", "облачно", "пасмурно", "туман", "морось", "дождь", "снег", "гроза"],
   )
 })

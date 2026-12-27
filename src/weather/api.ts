@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, type Locale } from "./i18n.ts"
 import { parseCity, parseForecast, type City, type Forecast } from "./types.ts"
 
 const FORECAST_TIMEOUT_MS = 10_000
@@ -65,6 +66,7 @@ export async function fetchForecast(
 export async function searchCities(
   query: string,
   signal?: AbortSignal,
+  locale: Locale = DEFAULT_LOCALE,
   fetchImpl: typeof fetch = fetch,
   timeoutMs = SEARCH_TIMEOUT_MS,
 ): Promise<City[]> {
@@ -74,7 +76,7 @@ export async function searchCities(
   const params = new URLSearchParams({
     name: trimmed,
     count: "6",
-    language: "ru",
+    language: locale,
     format: "json",
   })
 

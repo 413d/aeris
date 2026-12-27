@@ -1,5 +1,6 @@
 import { precipitationSeverity, skyKind, type SkyKind } from "./codes.ts"
 import { formatDelta, round } from "./format.ts"
+import { DEFAULT_LOCALE, MESSAGES, type Locale, type PrecipPhenomenon } from "./i18n.ts"
 import type { HourPoint } from "./types.ts"
 
 export const PRECIP_CERTAIN_MIN = 60
@@ -15,17 +16,8 @@ export interface VerdictDisplay {
   aria: string
 }
 
-type PrecipKind = "drizzle" | "rain" | "snow" | "thunder"
-
-const PHENOMENA: Record<PrecipKind, { will: string; maybe: string }> = {
-  thunder: { will: "Будет гроза", maybe: "Возможна гроза" },
-  snow: { will: "Будет снег", maybe: "Возможен снег" },
-  rain: { will: "Будет дождь", maybe: "Возможен дождь" },
-  drizzle: { will: "Будет морось", maybe: "Возможна морось" },
-}
-
-function isPrecipKind(kind: SkyKind): kind is PrecipKind {
-  return kind in PHENOMENA
+function isPrecipKind(kind: SkyKind): kind is PrecipPhenomenon {
+  return kind === "drizzle" || kind === "rain" || kind === "snow" || kind === "thunder"
 }
 
 export function dayVerdict(todayMax: number | null, yesterdayMax: number | null): DayVerdict | null {
@@ -34,27 +26,34 @@ export function dayVerdict(todayMax: number | null, yesterdayMax: number | null)
   return { kind: delta.kind, degrees: delta.degrees }
 }
 
-export function verdictDisplay(verdict: DayVerdict): VerdictDisplay {
+export function verdictDisplay(verdict: DayVerdict, locale: Locale = DEFAULT_LOCALE): VerdictDisplay {
+  const t = MESSAGES[locale].verdict
   if (verdict.kind === "same") {
     return {
-      headline: "ПРИМЕРНО КАК ВЧЕРА.",
+      headline: t.sameHeadline,
       subline: null,
-      aria: "Примерно как вчера.",
+      aria: t.sameAria,
     }
   }
-  const adj = verdict.kind === "warmer" ? "ТЕПЛЕЕ" : "ХОЛОДНЕЕ"
-  const adjLower = verdict.kind === "warmer" ? "теплее" : "холоднее"
+  if (verdict.kind === "warmer") {
+    return {
+      headline: t.warmerHeadline(verdict.degrees),
+      subline: t.subline,
+      aria: t.warmerAria(verdict.degrees),
+    }
+  }
   return {
-    headline: `НА ${verdict.degrees}° ${adj},`,
-    subline: "чем вчера.",
-    aria: `На ${verdict.degrees}° ${adjLower}, чем вчера.`,
+    headline: t.colderHeadline(verdict.degrees),
+    subline: t.subline,
+    aria: t.colderAria(verdict.degrees),
   }
 }
 
-export function conditionsSentence(hours: HourPoint[]): string | null {
+export function conditionsSentence(hours: HourPoint[], locale: Locale = DEFAULT_LOCALE): string | null {
   if (hours.length === 0) return null
 
-  let strongestPrecip: PrecipKind | null = null
+  const t = MESSAGES[locale].conditions
+  let strongestPrecip: PrecipPhenomenon | null = null
   let strongestSeverity = 0
   let maxProb = 0
   let maxWind: number | null = null
@@ -78,16 +77,16 @@ export function conditionsSentence(hours: HourPoint[]): string | null {
     }
   }
 
-  let precipText = "Без осадков"
+  let precipText = t.noPrecipitation
   if (strongestPrecip !== null) {
-    const phrasing = PHENOMENA[strongestPrecip]
+    const phrasing = t.phenomena[strongestPrecip]
     precipText = maxProb >= PRECIP_CERTAIN_MIN ? phrasing.will : phrasing.maybe
   }
 
   let windText: string | null = null
   if (maxWind !== null) {
     const w = round(maxWind)
-    windText = w <= 1 ? "почти без ветра" : `ветер до ${w} м/с`
+    windText = w <= 1 ? t.almostNoWind : t.windUpTo(w)
   }
 
   return windText !== null ? `${precipText}, ${windText}.` : `${precipText}.`

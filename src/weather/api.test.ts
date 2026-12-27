@@ -60,7 +60,7 @@ test("таймаут запроса завершается TimeoutError", async 
     (err: unknown) => err instanceof Error && err.name === "TimeoutError",
   )
   await assert.rejects(
-    searchCities("Берлин", undefined, hangingFetch, 15),
+    searchCities("Берлин", undefined, "en", hangingFetch, 15),
     (err: unknown) => err instanceof Error && err.name === "TimeoutError",
   )
 })
@@ -92,28 +92,32 @@ test("поиск города: адрес, разбор, сохранение id
       { name: "Без координат" },
     ],
   }
-  const { fetch, urls } = fakeFetch(200, body)
-  const cities = await searchCities("Санкт-Петербург", undefined, fetch)
-  const url = new URL(urls[0]!)
-  assert.equal(url.origin + url.pathname, "https://geocoding-api.open-meteo.com/v1/search")
-  assert.equal(url.searchParams.get("name"), "Санкт-Петербург")
-  assert.equal(url.searchParams.get("count"), "6")
-  assert.equal(url.searchParams.get("language"), "ru")
-  assert.equal(url.searchParams.get("format"), "json")
+  const { fetch: ruFetch, urls: ruUrls } = fakeFetch(200, body)
+  const cities = await searchCities("Санкт-Петербург", undefined, "ru", ruFetch)
+  const ruUrl = new URL(ruUrls[0]!)
+  assert.equal(ruUrl.origin + ruUrl.pathname, "https://geocoding-api.open-meteo.com/v1/search")
+  assert.equal(ruUrl.searchParams.get("name"), "Санкт-Петербург")
+  assert.equal(ruUrl.searchParams.get("count"), "6")
+  assert.equal(ruUrl.searchParams.get("language"), "ru")
+  assert.equal(ruUrl.searchParams.get("format"), "json")
   assert.equal(cities.length, 1)
   assert.equal(cities[0]?.id, 498817)
   assert.equal(cities[0]?.country, "Россия")
+
+  const { fetch: enFetch, urls: enUrls } = fakeFetch(200, { results: [] })
+  await searchCities("London", undefined, undefined, enFetch)
+  assert.equal(new URL(enUrls[0]!).searchParams.get("language"), "en")
 })
 
 test("поиск города: результат без названия пропускается", async () => {
   const body = { results: [{ name: "  ", latitude: 59.9, longitude: 30.3 }, { latitude: 52.5, longitude: 13.4 }] }
   const { fetch } = fakeFetch(200, body)
-  const cities = await searchCities("Берлин", undefined, fetch)
+  const cities = await searchCities("Берлин", undefined, "ru", fetch)
   assert.equal(cities.length, 0)
 })
 
 test("поиск города: короче двух символов — без запроса", async () => {
   const { fetch, urls } = fakeFetch(200, { results: [] })
-  assert.deepEqual(await searchCities("А", undefined, fetch), [])
+  assert.deepEqual(await searchCities("А", undefined, "en", fetch), [])
   assert.equal(urls.length, 0)
 })

@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE, MESSAGES, type Locale } from "./i18n.ts"
+
 export type SkyKind = "clear" | "partly" | "cloudy" | "overcast" | "fog" | "drizzle" | "rain" | "snow" | "thunder"
 
 const CODE_TO_SKY: Record<number, SkyKind> = {
@@ -31,16 +33,16 @@ const CODE_TO_SKY: Record<number, SkyKind> = {
   99: "thunder",
 }
 
-const SKY: Record<SkyKind, { label: string; severity: number }> = {
-  clear: { label: "ясно", severity: 0 },
-  partly: { label: "малооблачно", severity: 0 },
-  cloudy: { label: "облачно", severity: 0 },
-  overcast: { label: "пасмурно", severity: 0 },
-  fog: { label: "туман", severity: 0 },
-  drizzle: { label: "морось", severity: 1 },
-  rain: { label: "дождь", severity: 2 },
-  snow: { label: "снег", severity: 3 },
-  thunder: { label: "гроза", severity: 4 },
+const SKY_SEVERITY: Record<SkyKind, number> = {
+  clear: 0,
+  partly: 0,
+  cloudy: 0,
+  overcast: 0,
+  fog: 0,
+  drizzle: 1,
+  rain: 2,
+  snow: 3,
+  thunder: 4,
 }
 
 export function skyKind(code: number | null): SkyKind {
@@ -48,12 +50,12 @@ export function skyKind(code: number | null): SkyKind {
   return CODE_TO_SKY[code] ?? "overcast"
 }
 
-export function skyLabel(kind: SkyKind): string {
-  return SKY[kind].label
+export function skyLabel(kind: SkyKind, locale: Locale = DEFAULT_LOCALE): string {
+  return MESSAGES[locale].sky[kind]
 }
 
 export function precipitationSeverity(kind: SkyKind): number {
-  return SKY[kind].severity
+  return SKY_SEVERITY[kind]
 }
 
 export function dominantKind(kinds: SkyKind[]): SkyKind {

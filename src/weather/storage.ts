@@ -1,7 +1,9 @@
+import { normalizeLocale, type Locale } from "./i18n.ts"
 import { parseCity, parseForecast, type City, type Forecast } from "./types.ts"
 
 export const CITY_KEY = "aeris.city"
 export const FORECAST_KEY = "aeris.forecast"
+export const LOCALE_KEY = "aeris.locale"
 
 export interface CachedForecast {
   version: 1
@@ -75,6 +77,23 @@ export function saveForecast(
       forecast,
     }
     storage.setItem(FORECAST_KEY, JSON.stringify(payload))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function loadLocale(storage: Storage = localStorage): Locale | null {
+  try {
+    return normalizeLocale(storage.getItem(LOCALE_KEY))
+  } catch {
+    return null
+  }
+}
+
+export function saveLocale(locale: Locale, storage: Storage = localStorage): boolean {
+  try {
+    storage.setItem(LOCALE_KEY, locale)
     return true
   } catch {
     return false

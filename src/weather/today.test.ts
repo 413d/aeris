@@ -74,6 +74,15 @@ test("вероятность null — без процентов, от 20% — с
   assert.deepEqual(
     view.hours.map((h) => [h.precipitation, h.label]),
     [
+      [null, "overcast"],
+      [null, "overcast"],
+      ["20%", "rain"],
+    ],
+  )
+  const ruView = buildTodayView(forecast(hours, []), now, undefined, "ru")
+  assert.deepEqual(
+    ruView.hours.map((h) => [h.precipitation, h.label]),
+    [
       [null, "пасмурно"],
       [null, "пасмурно"],
       ["20%", "дождь"],
@@ -92,10 +101,13 @@ test("вывод дня берётся из максимумов вчера и �
   assert.deepEqual(view.verdict, { kind: "same", degrees: 0 })
   assert.equal(view.week.length, 3)
   assert.equal(view.week[0]?.date, "2026-12-26")
-  assert.equal(view.week[0]?.dateLabel, "сб 26 дек")
+  assert.equal(view.week[0]?.dateLabel, "Sat 26 Dec")
   assert.equal(view.week[0]?.range, "+1° … +10°")
   assert.equal(view.week[0]?.precipitation, "40%")
   assert.equal(view.week[2]?.range, null)
+
+  const ruView = buildTodayView(forecast(allHours, daily), now, undefined, "ru")
+  assert.equal(ruView.week[0]?.dateLabel, "сб 26 дек")
 })
 
 test("нет данных — не падать, conditions null и hasParts false", () => {

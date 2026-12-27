@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE, MESSAGES, type Locale } from "./i18n.ts"
+
 export const SAME_DELTA_MAX = 1
 export const PRECIP_MIN_SHOW = 20
 
@@ -7,9 +9,6 @@ export interface Delta {
   text: string
   aria: string
 }
-
-const DAYS = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"]
-const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
 
 export function round(n: number): number {
   const r = Math.sign(n) * Math.round(Math.abs(n))
@@ -23,16 +22,17 @@ export function formatTemp(n: number): string {
   return "0°"
 }
 
-export function formatDelta(delta: number): Delta {
+export function formatDelta(delta: number, locale: Locale = DEFAULT_LOCALE): Delta {
+  const t = MESSAGES[locale].delta
   const d = round(delta)
   if (Math.abs(d) <= SAME_DELTA_MAX) {
-    return { kind: "same", degrees: 0, text: "0° =", aria: "как вчера" }
+    return { kind: "same", degrees: 0, text: "0° =", aria: t.sameAria }
   }
   const degrees = Math.abs(d)
   if (d > 0) {
-    return { kind: "warmer", degrees, text: `${degrees}° ↑`, aria: `на ${degrees}° теплее, чем вчера` }
+    return { kind: "warmer", degrees, text: `${degrees}° ↑`, aria: t.warmerAria(degrees) }
   }
-  return { kind: "colder", degrees, text: `${degrees}° ↓`, aria: `на ${degrees}° холоднее, чем вчера` }
+  return { kind: "colder", degrees, text: `${degrees}° ↓`, aria: t.colderAria(degrees) }
 }
 
 export function formatProbability(p: number | null): string | null {
@@ -42,12 +42,13 @@ export function formatProbability(p: number | null): string | null {
   return `${r}%`
 }
 
-export function formatDateLabel(date: string): string {
+export function formatDateLabel(date: string, locale: Locale = DEFAULT_LOCALE): string {
   const d = new Date(date + "T00:00:00Z")
   if (Number.isNaN(d.getTime())) return date
-  const day = DAYS[d.getUTCDay()] ?? ""
-  const month = MONTHS[d.getUTCMonth()] ?? ""
-  return `${day} ${d.getUTCDate()} ${month}`
+  const t = MESSAGES[locale].date
+  const day = t.days[d.getUTCDay()] ?? ""
+  const month = t.months[d.getUTCMonth()] ?? ""
+  return t.format(day, d.getUTCDate(), month)
 }
 
 export function formatHour(time: string): string {

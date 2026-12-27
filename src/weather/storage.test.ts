@@ -3,12 +3,15 @@ import assert from "node:assert/strict"
 import {
   CITY_KEY,
   FORECAST_KEY,
+  LOCALE_KEY,
   cityKey,
   cityLabel,
   loadCity,
   loadForecast,
+  loadLocale,
   saveCity,
   saveForecast,
+  saveLocale,
 } from "./storage.ts"
 import type { City, Forecast } from "./types.ts"
 
@@ -117,4 +120,33 @@ test("кэш прогноза: сохранение, чтение, несовп�
     JSON.stringify({ version: 1, cityKey: cityKey(spb), fetchedAt: 12345, forecast: { utcOffsetSeconds: "bad" } }),
   )
   assert.equal(loadForecast(spb, storage), null)
+})
+
+test("локаль сохраняется, валидируется и безопасно откатывается при повреждении или ошибке", () => {
+  const { storage, map } = memoryStorage()
+  assert.equal(loadLocale(storage), null)
+
+  assert.equal(saveLocale("en", storage), true)
+  assert.equal(loadLocale(storage), "en")
+
+  assert.equal(saveLocale("ru", storage), true)
+  assert.equal(loadLocale(storage), "ru")
+
+  map.set(LOCALE_KEY, "fr")
+  assert.equal(loadLocale(storage), null)
+  map.set(LOCALE_KEY, "")
+  assert.equal(loadLocale(storage), null)
+  map.set(LOCALE_KEY, "{broken")
+  assert.equal(loadLocale(storage), null)
+
+  const throwingStorage = {
+    getItem: () => {
+      throw new Error("SecurityError")
+    },
+    setItem: () => {
+      throw new Error("QuotaExceededError")
+    },
+  } as unknown as Storage
+  assert.equal(loadLocale(throwingStorage), null)
+  assert.equal(saveLocale("en", throwingStorage), false)
 })

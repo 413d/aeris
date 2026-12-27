@@ -1,6 +1,7 @@
 import { skyKind, skyLabel, type SkyKind } from "./codes.ts"
 import { formatDateLabel, formatHour, formatProbability, formatTemp } from "./format.ts"
 import { conditionsSentence, dayVerdict, type DayVerdict } from "./headline.ts"
+import { DEFAULT_LOCALE, type Locale } from "./i18n.ts"
 import { buildParts, type PartView } from "./parts.ts"
 import { cityTime, hourIndex, shiftDate } from "./time.ts"
 import type { Forecast, HourPoint } from "./types.ts"
@@ -32,7 +33,12 @@ export interface TodayView {
   week: DayRow[]
 }
 
-export function buildTodayView(forecast: Forecast, now: number, timezone?: string): TodayView {
+export function buildTodayView(
+  forecast: Forecast,
+  now: number,
+  timezone?: string,
+  locale: Locale = DEFAULT_LOCALE,
+): TodayView {
   const { date: today, hour } = cityTime(now, forecast.utcOffsetSeconds, timezone)
 
   const startIndex = hourIndex(forecast.hourly, today, hour)
@@ -52,7 +58,7 @@ export function buildTodayView(forecast: Forecast, now: number, timezone?: strin
       time: formatHour(point.time),
       kind,
       temp: point.temperature === null ? null : formatTemp(point.temperature),
-      label: skyLabel(kind),
+      label: skyLabel(kind, locale),
       precipitation: formatProbability(point.precipitationProbability),
       current: index === 0,
     }
@@ -63,8 +69,8 @@ export function buildTodayView(forecast: Forecast, now: number, timezone?: strin
   const yesterdayEntry = forecast.daily.find((d) => d.date === yesterday)
   const verdict = dayVerdict(todayEntry?.tempMax ?? null, yesterdayEntry?.tempMax ?? null)
 
-  const conditions = conditionsSentence(remainingHours)
-  const parts = buildParts(forecast, today)
+  const conditions = conditionsSentence(remainingHours, locale)
+  const parts = buildParts(forecast, today, locale)
   const hasParts = parts.some((p) => p.temp !== null)
 
   const week: DayRow[] = forecast.daily
@@ -72,7 +78,7 @@ export function buildTodayView(forecast: Forecast, now: number, timezone?: strin
     .slice(0, 7)
     .map((entry) => ({
       date: entry.date,
-      dateLabel: formatDateLabel(entry.date),
+      dateLabel: formatDateLabel(entry.date, locale),
       kind: skyKind(entry.weatherCode),
       range:
         entry.tempMin === null || entry.tempMax === null

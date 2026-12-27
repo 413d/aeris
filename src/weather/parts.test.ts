@@ -14,19 +14,29 @@ function hoursOf(date: string, from: number, temperature: number | null, weather
   return Array.from({ length: 6 }, (_, i) => hour(`${date}T${String(from + i).padStart(2, "0")}:00`, temperature, weatherCode))
 }
 
-test("утро сегодня против утра вчера", () => {
+test("утро сегодня против утра вчера (по умолчанию en, а также ru)", () => {
   const parts = buildParts(forecast([...hoursOf("2026-12-25", 6, -1), ...hoursOf("2026-12-26", 6, 1)]), "2026-12-26")
-  assert.equal(parts[0]?.name, "утро")
+  assert.equal(parts[0]?.key, "morning")
+  assert.equal(parts[0]?.name, "morning")
   assert.equal(parts[0]?.temp, "+1°")
   assert.deepEqual(parts[0]?.delta?.kind, "warmer")
   assert.equal(parts[0]?.delta?.text, "2° ↑")
+
+  const ruParts = buildParts(forecast([...hoursOf("2026-12-25", 6, -1), ...hoursOf("2026-12-26", 6, 1)]), "2026-12-26", "ru")
+  assert.equal(ruParts[0]?.key, "morning")
+  assert.equal(ruParts[0]?.name, "утро")
 })
 
 test("ночь — предстоящая против прошедшей", () => {
   const parts = buildParts(forecast([...hoursOf("2026-12-26", 0, 0), ...hoursOf("2026-12-27", 0, -3)]), "2026-12-26")
-  assert.equal(parts[3]?.name, "ночь")
+  assert.equal(parts[3]?.key, "night")
+  assert.equal(parts[3]?.name, "night")
   assert.equal(parts[3]?.temp, "−3°")
   assert.equal(parts[3]?.delta?.text, "3° ↓")
+
+  const ruParts = buildParts(forecast([...hoursOf("2026-12-26", 0, 0), ...hoursOf("2026-12-27", 0, -3)]), "2026-12-26", "ru")
+  assert.equal(ruParts[3]?.key, "night")
+  assert.equal(ruParts[3]?.name, "ночь")
 })
 
 test("иконка: сильнейшее явление, иначе самый частый вид", () => {
