@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref } from "vue"
+import { computed, nextTick, onMounted, onUnmounted, ref } from "vue"
 import CitySearch from "./components/CitySearch.vue"
 import TodayScreen from "./components/TodayScreen.vue"
 import { useForecast } from "./composables/useForecast"
+import { useLocale } from "./composables/useLocale"
+import { MESSAGES, normalizeLocale } from "./weather/i18n"
 import { cityLabel } from "./weather/storage"
 import type { City } from "./weather/types"
+
+const { locale, setLocale } = useLocale()
+const t = computed(() => MESSAGES[locale.value].ui)
 
 const {
   city,
@@ -19,7 +24,7 @@ const {
   refreshIfStale,
   updateNow,
   dispose,
-} = useForecast()
+} = useForecast({ locale })
 
 const searchOpen = ref(false)
 const cityPillRef = ref<HTMLButtonElement | null>(null)
@@ -51,6 +56,14 @@ async function onCityChosen(newCity: City): Promise<void> {
   await nextTick()
   cityPillRef.value?.focus()
   await pending
+}
+
+function onLocaleChange(e: Event): void {
+  const next = normalizeLocale((e.target as HTMLSelectElement).value)
+  if (!next) return
+  if (!setLocale(next)) {
+    storageWarning.value = true
+  }
 }
 
 function applySwUpdate(): void {
@@ -118,29 +131,30 @@ onUnmounted(() => {
 <template>
   <main class="screen">
     <div v-if="swRegistration" class="sw-banner" role="status">
-      <span class="muted">Доступна новая версия</span>
+      <span class="muted">{{ t.swUpdateAvailable }}</span>
       <button
         type="button"
         class="control control--pill sw-btn"
         :disabled="swUpdating"
         @click="applySwUpdate"
       >
-        {{ swUpdating ? "Обновляю…" : "Обновить" }}
+        {{ swUpdating ? t.swUpdating : t.swUpdate }}
       </button>
     </div>
 
     <p v-if="storageWarning" class="muted storage-notice" role="status">
-      Не удалось сохранить данные в браузере — выбор города действует только в этой вкладке.
+      {{ t.storageWarning }}
     </p>
 
-    <header v-if="city" class="header">
+    <header class="header">
       <button
+        v-if="city"
         ref="cityPillRef"
         type="button"
         class="control control--pill city-pill"
         :aria-expanded="searchOpen"
         :title="cityLabel(city)"
-        :aria-label="`Сменить город: ${cityLabel(city)}`"
+        :aria-label="t.changeCityAria(cityLabel(city))"
         @click.stop="toggleSearch"
       >
         <span class="city-pill-name">{{ city.name }}</span>
@@ -161,36 +175,66 @@ onUnmounted(() => {
         </svg>
       </button>
 
-      <button
-        type="button"
-        class="control control--pill refresh-btn"
-        aria-label="Обновить прогноз"
-        :aria-busy="isRefreshing ? 'true' : undefined"
-        :disabled="isRefreshing"
-        @click="load(true)"
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-          class="refresh-icon"
-          :class="{ 'is-spinning': isRefreshing }"
+      <div class="header-actions">
+        <div class="lang-wrap" @click.stop>
+          <select
+            :value="locale"
+            class="control control--pill lang-select"
+            :aria-label="t.localeLabel"
+            @change="onLocaleChange"
+          >
+            <option value="en">{{ t.localeOptions.en }}</option>
+            <option value="ru">{{ t.localeOptions.ru }}</option>
+          </select>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            class="lang-chevron"
+          >
+            <path d="M4 6l4 4 4-4" />
+          </svg>
+        </div>
+
+        <button
+          v-if="city"
+          type="button"
+          class="control control--pill refresh-btn"
+          :aria-label="t.refreshForecastAria"
+          :aria-busy="isRefreshing ? 'true' : undefined"
+          :disabled="isRefreshing"
+          @click="load(true)"
         >
-          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-          <path d="M21 3v6h-6" />
-        </svg>
-      </button>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            class="refresh-icon"
+            :class="{ 'is-spinning': isRefreshing }"
+          >
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+        </button>
+      </div>
     </header>
 
     <CitySearch
       v-if="!city || searchOpen"
       :closable="city !== null"
+      :locale="locale"
       @select="onCityChosen"
       @close="closeSearch(true)"
     />
@@ -204,6 +248,7 @@ onUnmounted(() => {
     >
       <TodayScreen
         :city="city"
+        :locale="locale"
         :view="view"
         :status="status"
         :is-refreshing="isRefreshing"
@@ -251,7 +296,39 @@ onUnmounted(() => {
 
 .city-pill {
   min-width: 0;
-  max-width: calc(100% - 52px);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.lang-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lang-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0 30px 0 14px;
+  font-size: 15px;
+}
+
+.lang-select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.lang-chevron {
+  position: absolute;
+  right: 10px;
+  color: var(--muted);
+  pointer-events: none;
 }
 
 .city-pill-name {

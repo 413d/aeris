@@ -2,12 +2,14 @@
 import { computed } from "vue"
 import type { ForecastStatus, RefreshError } from "../composables/useForecast"
 import { verdictDisplay } from "../weather/headline"
+import { MESSAGES, type Locale } from "../weather/i18n"
 import type { TodayView } from "../weather/today"
 import type { City } from "../weather/types"
 import WeatherIcon from "./WeatherIcon.vue"
 
 const props = defineProps<{
   city: City
+  locale: Locale
   view: TodayView | null
   status: ForecastStatus
   isRefreshing: boolean
@@ -19,14 +21,16 @@ const emit = defineEmits<{
   (e: "retry"): void
 }>()
 
+const t = computed(() => MESSAGES[props.locale].ui)
+
 const verdictText = computed(() => {
   if (!props.view?.verdict) return null
-  return verdictDisplay(props.view.verdict)
+  return verdictDisplay(props.view.verdict, props.locale)
 })
 
 const updatedAtLabel = computed(() => {
   if (props.fetchedAt === null) return null
-  return new Intl.DateTimeFormat("ru-RU", {
+  return new Intl.DateTimeFormat(t.value.timeLocale, {
     hour: "2-digit",
     minute: "2-digit",
   }).format(props.fetchedAt)
@@ -35,23 +39,23 @@ const updatedAtLabel = computed(() => {
 const statusText = computed(() => {
   const time = updatedAtLabel.value
   if (props.isRefreshing) {
-    return time ? `Обновляю · данные на ${time}` : "Обновляю…"
+    return time ? t.value.updatingWithTime(time) : t.value.updating
   }
   if (props.refreshError === "offline") {
-    return time ? `Нет сети · данные на ${time}` : "Нет сети"
+    return time ? t.value.offlineWithTime(time) : t.value.offline
   }
   if (props.refreshError === "network") {
-    return time ? `Не удалось обновить · данные на ${time}` : "Не удалось обновить"
+    return time ? t.value.refreshErrorWithTime(time) : t.value.refreshError
   }
-  return time ? `Обновлено в ${time}` : null
+  return time ? t.value.updatedAt(time) : null
 })
 </script>
 
 <template>
   <template v-if="status === 'loading' && !view">
-    <h1 class="sr-only">Погода в {{ city.name }}</h1>
+    <h1 class="sr-only">{{ t.weatherInAria(city.name) }}</h1>
     <div class="skeleton" aria-busy="true">
-      <p role="status" class="sr-only">Загружаю прогноз…</p>
+      <p role="status" class="sr-only">{{ t.loadingForecast }}</p>
       <div class="main-block">
         <div class="skel-bar skel-overline" />
         <div class="skel-bar skel-title" />
@@ -68,24 +72,20 @@ const statusText = computed(() => {
   </template>
 
   <template v-else-if="status === 'error' && !view">
-    <h1 class="sr-only">Погода в {{ city.name }}</h1>
+    <h1 class="sr-only">{{ t.weatherInAria(city.name) }}</h1>
     <div role="alert" class="error-block">
       <p class="muted error-text">
-        {{
-          refreshError === "offline"
-            ? "Нет сети. Не удалось загрузить погоду."
-            : "Не удалось загрузить погоду."
-        }}
+        {{ refreshError === "offline" ? t.offlineError : t.networkError }}
       </p>
       <button type="button" class="control retry-btn" @click="emit('retry')">
-        Повторить
+        {{ t.retry }}
       </button>
     </div>
   </template>
 
   <template v-else-if="view">
     <div class="main-block">
-      <p class="muted overline">Погода сегодня:</p>
+      <p class="muted overline">{{ t.todayOverline }}</p>
       <h1
         v-if="verdictText"
         class="verdict tabular-nums"
@@ -98,7 +98,7 @@ const statusText = computed(() => {
           </template>
         </span>
       </h1>
-      <h1 v-else class="sr-only">Погода в {{ city.name }}</h1>
+      <h1 v-else class="sr-only">{{ t.weatherInAria(city.name) }}</h1>
 
       <p v-if="view.conditions" class="muted conditions">{{ view.conditions }}</p>
 
@@ -114,28 +114,28 @@ const statusText = computed(() => {
           class="status-retry"
           @click="emit('retry')"
         >
-          Повторить
+          {{ t.retry }}
         </button>
       </p>
     </div>
 
     <table v-if="view.hasParts" class="parts-table tabular-nums">
-      <caption class="sr-only">Погода по частям суток</caption>
+      <caption class="sr-only">{{ t.partsCaption }}</caption>
       <tbody>
-        <tr v-for="part in view.parts" :key="part.name">
+        <tr v-for="part in view.parts" :key="part.key">
           <th scope="row" class="part-name">{{ part.name }}</th>
           <td class="part-temp">
             <template v-if="part.temp">{{ part.temp }}</template>
             <template v-else>
               <span aria-hidden="true">—</span>
-              <span class="sr-only">нет данных</span>
+              <span class="sr-only">{{ t.noData }}</span>
             </template>
           </td>
           <td class="part-icon">
-            <WeatherIcon v-if="part.kind" :kind="part.kind" />
+            <WeatherIcon v-if="part.kind" :kind="part.kind" :locale="locale" />
             <template v-else>
               <span aria-hidden="true">—</span>
-              <span class="sr-only">нет данных</span>
+              <span class="sr-only">{{ t.noData }}</span>
             </template>
           </td>
           <td class="part-delta">
@@ -145,14 +145,14 @@ const statusText = computed(() => {
             </template>
             <template v-else>
               <span aria-hidden="true">—</span>
-              <span class="sr-only">нет данных</span>
+              <span class="sr-only">{{ t.noData }}</span>
             </template>
           </td>
         </tr>
       </tbody>
     </table>
 
-    <section v-if="view.hours.length > 0" aria-label="Почасовой прогноз">
+    <section v-if="view.hours.length > 0" :aria-label="t.hourlyAria">
       <ul class="hours-list tabular-nums">
         <li
           v-for="hour in view.hours"
@@ -163,23 +163,23 @@ const statusText = computed(() => {
         >
           <span class="hour-prefix" aria-hidden="true">{{ hour.current ? ">" : "" }}</span>
           <span class="hour-time">
-            {{ hour.time }}<span v-if="hour.current" class="sr-only"> (сейчас)</span>
+            {{ hour.time }}<span v-if="hour.current" class="sr-only">{{ t.nowSuffix }}</span>
           </span>
           <span class="hour-icon">
-            <WeatherIcon :kind="hour.kind" decorative />
+            <WeatherIcon :kind="hour.kind" :locale="locale" decorative />
           </span>
           <span class="hour-temp">
             <template v-if="hour.temp">{{ hour.temp }}</template>
             <template v-else>
               <span aria-hidden="true">—</span>
-              <span class="sr-only">нет данных</span>
+              <span class="sr-only">{{ t.noData }}</span>
             </template>
           </span>
           <span class="hour-label">{{ hour.label }}</span>
           <span
             v-if="hour.precipitation"
             class="hour-precip"
-            :aria-label="`вероятность осадков ${hour.precipitation}`"
+            :aria-label="t.precipChanceAria(hour.precipitation)"
           >
             {{ hour.precipitation }}
           </span>
@@ -187,7 +187,7 @@ const statusText = computed(() => {
       </ul>
     </section>
 
-    <section v-if="view.week.length > 0" aria-label="Прогноз на неделю">
+    <section v-if="view.week.length > 0" :aria-label="t.weekAria">
       <ul class="week-list tabular-nums">
         <li v-for="day in view.week" :key="day.date" class="day-row">
           <span class="day-date">{{ day.dateLabel }}</span>
@@ -195,16 +195,16 @@ const statusText = computed(() => {
             <template v-if="day.range">{{ day.range }}</template>
             <template v-else>
               <span aria-hidden="true">—</span>
-              <span class="sr-only">нет данных</span>
+              <span class="sr-only">{{ t.noData }}</span>
             </template>
           </span>
           <span class="day-icon">
-            <WeatherIcon :kind="day.kind" />
+            <WeatherIcon :kind="day.kind" :locale="locale" />
           </span>
           <span
             v-if="day.precipitation"
             class="day-precip"
-            :aria-label="`вероятность осадков ${day.precipitation}`"
+            :aria-label="t.precipChanceAria(day.precipitation)"
           >
             {{ day.precipitation }}
           </span>
@@ -219,7 +219,7 @@ const statusText = computed(() => {
         rel="noopener noreferrer"
         class="muted text-small footer-link"
       >
-        Данные: Open-Meteo
+        {{ t.dataAttribution }}
       </a>
     </footer>
   </template>
@@ -372,7 +372,7 @@ const statusText = computed(() => {
 
 .day-row {
   display: grid;
-  grid-template-columns: 82px minmax(0, 1fr) 24px 40px;
+  grid-template-columns: 88px minmax(0, 1fr) 24px 40px;
   align-items: center;
   gap: 8px;
   padding: 8px 0;
@@ -465,7 +465,7 @@ const statusText = computed(() => {
   }
 
   .day-row {
-    grid-template-columns: 76px minmax(0, 1fr) 24px 36px;
+    grid-template-columns: 80px minmax(0, 1fr) 24px 36px;
     gap: 6px;
   }
 }

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue"
+import { computed, onMounted, onUnmounted, ref, toRef } from "vue"
 import { useCitySearch } from "../composables/useCitySearch"
+import { MESSAGES, type Locale } from "../weather/i18n"
 import { cityLabel } from "../weather/storage"
 import type { City } from "../weather/types"
 
-defineProps<{
+const props = defineProps<{
   closable?: boolean
+  locale: Locale
 }>()
 
 const emit = defineEmits<{
@@ -13,7 +15,10 @@ const emit = defineEmits<{
   (e: "close"): void
 }>()
 
-const { query, state, onInput, retry, moveActive, selectActive, dispose } = useCitySearch()
+const t = computed(() => MESSAGES[props.locale].ui)
+const { query, state, onInput, retry, moveActive, selectActive, dispose } = useCitySearch({
+  locale: toRef(props, "locale"),
+})
 
 const inputRef = ref<HTMLInputElement | null>(null)
 const rootRef = ref<HTMLElement | null>(null)
@@ -103,7 +108,7 @@ onUnmounted(() => {
 <template>
   <div ref="rootRef" class="city-search">
     <div class="input-wrap">
-      <label for="city-input" class="sr-only">Ваш город</label>
+      <label for="city-input" class="sr-only">{{ t.cityLabelSr }}</label>
       <input
         id="city-input"
         ref="inputRef"
@@ -119,7 +124,7 @@ onUnmounted(() => {
         aria-controls="city-results"
         aria-autocomplete="list"
         :aria-activedescendant="activeOptionId"
-        placeholder="Например, Санкт-Петербург"
+        :placeholder="t.cityPlaceholder"
         class="city-input"
         @input="onInput"
         @keydown="onInputKeydown"
@@ -130,7 +135,7 @@ onUnmounted(() => {
         class="control control--pill cancel-btn"
         @click="emit('close')"
       >
-        Отмена
+        {{ t.cancel }}
       </button>
     </div>
 
@@ -139,16 +144,16 @@ onUnmounted(() => {
       role="status"
       class="muted message"
     >
-      Ищу…
+      {{ t.searching }}
     </p>
 
     <p v-else-if="state.kind === 'empty'" role="status" class="muted message">
-      Ничего не найдено.
+      {{ t.nothingFound }}
     </p>
 
     <div v-else-if="state.kind === 'error'" role="alert" class="message">
-      <p class="muted error-text">Не удалось выполнить поиск.</p>
-      <button type="button" class="control retry-btn" @click="retry">Повторить</button>
+      <p class="muted error-text">{{ t.searchError }}</p>
+      <button type="button" class="control retry-btn" @click="retry">{{ t.retry }}</button>
     </div>
 
     <span
@@ -156,14 +161,14 @@ onUnmounted(() => {
       role="status"
       class="sr-only"
     >
-      Ищу…
+      {{ t.searching }}
     </span>
 
     <ul
       v-show="displayedCities.length > 0"
       id="city-results"
       role="listbox"
-      aria-label="Результаты поиска"
+      :aria-label="t.searchResultsAria"
       :aria-busy="state.kind === 'loading' ? 'true' : undefined"
       class="results-list"
       :class="{ 'is-loading': state.kind === 'loading' }"

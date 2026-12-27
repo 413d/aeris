@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { skyLabel, type SkyKind } from "../weather/codes"
+import type { Locale } from "../weather/i18n"
 
 const props = defineProps<{
   kind: SkyKind | null
+  locale?: Locale
   decorative?: boolean
 }>()
 
@@ -87,7 +89,7 @@ const spec = computed(() => (props.kind ? ICONS[props.kind] : null))
         :stroke-width="p.strokeWidth"
       />
     </svg>
-    <span v-if="!decorative" class="sr-only">{{ skyLabel(kind) }}</span>
+    <span v-if="!decorative" class="sr-only">{{ skyLabel(kind, locale) }}</span>
   </span>
 </template>
 
